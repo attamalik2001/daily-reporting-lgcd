@@ -2,5 +2,7 @@
   "name": "LG&CD District Jhang — Daily Report Generator",
   "description": "Mobile-ready daily report presentation generator for LG&CD District Jhang with auto-counting, 16:9 slide preview, and synchronous PPTX & PDF export and sharing.",
   "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
 }
