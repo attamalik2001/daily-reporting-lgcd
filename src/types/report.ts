@@ -2,6 +2,32 @@ export type GridLayoutKey = '4x2' | '3x2' | '2x2' | '5x2';
 export type FitMode = 'contain' | 'cover';
 export type ExportIntent = 'export' | 'share';
 export type MobileTab = 'controls' | 'preview';
+export type AppPage = 'dashboard' | 'report' | 'tehsil';
+export type TehsilId = 'jhang' | 'shorkot' | 'ahmad-pur-sial' | '18-hazari';
+
+export interface TehsilRow {
+  id: TehsilId;
+  name: string;
+  prevYearVal: number;
+  currYearVal: number;
+  todayVal: number;
+  manualOverride: boolean;
+}
+
+export type TehsilPhotosMap = Record<TehsilId, PhotoItem[]>;
+
+export interface TehsilReportState {
+  initiativeHeader: string;
+  departmentName: string;
+  reportTitle: string;
+  reportDateIso: string;
+  prevYearLabel: string;
+  currYearLabel: string;
+  currYearLabelAuto: boolean;
+  gridLayout: GridLayoutKey;
+  fitMode: FitMode;
+  tehsils: TehsilRow[];
+}
 
 export interface GridSpec {
   cols: number;
@@ -18,6 +44,7 @@ export const GRID_SPECS: Record<GridLayoutKey, GridSpec> = {
 
 export const CONFIG_STORAGE_KEY = 'lgcd_jhang_report_config_v3';
 export const BRANDING_STORAGE_KEY = 'lgcd_jhang_branding_v3';
+export const TEHSIL_REPORT_STORAGE_KEY = 'lgcd_jhang_tehsil_report_v1';
 
 export const PPTX_MIME =
   'application/vnd.openxmlformats-officedocument.presentationml.presentation';

@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ArrowLeft,
   Download,
   FileDown,
   Presentation,
   Share2,
 } from 'lucide-react';
 import { ControlSidebar } from './components/ControlSidebar';
+import { DashboardPage } from './components/DashboardPage';
 import {
   ClearPhotosModal,
   ExportProgressModal,
@@ -15,8 +17,11 @@ import {
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { PreviewWorkspace } from './components/PreviewWorkspace';
 import { PrintSlides } from './components/PrintSlides';
+import { PrintTehsilSlides } from './components/PrintTehsilSlides';
 import { PWAInstallButton } from './components/PWAInstallButton';
+import { TehsilReportPage } from './components/TehsilReportPage';
 import {
+  AppPage,
   BRANDING_STORAGE_KEY,
   BrandingAssets,
   CONFIG_STORAGE_KEY,
@@ -28,6 +33,10 @@ import {
   PhotoItem,
   ReadyExport,
   ReportState,
+  TEHSIL_REPORT_STORAGE_KEY,
+  TehsilId,
+  TehsilPhotosMap,
+  TehsilReportState,
   ToastItem,
 } from './types/report';
 import {
@@ -38,6 +47,17 @@ import {
   yieldFrame,
 } from './utils/dateHelpers';
 import { buildPdfExport, buildPptxExport } from './utils/exporters';
+import {
+  buildTehsilPdfExport,
+  buildTehsilPptxExport,
+} from './utils/tehsilExporters';
+import {
+  buildTehsilPhotoSlides,
+  computeTehsilSummary,
+  createEmptyTehsilPhotosMap,
+  createInitialTehsilState,
+  getTotalTehsilPhotosCount,
+} from './utils/tehsilHelpers';
 import {
   compressBrandingImage,
   optimizeUploadedDailyPhoto,
@@ -122,7 +142,17 @@ function createInitialState(): ReportState {
 }
 
 export default function App() {
+  const [activePage, setActivePage] = useState<AppPage>('dashboard');
   const [state, setState] = useState<ReportState>(() => createInitialState());
+  const [tehsilState, setTehsilState] = useState<TehsilReportState>(() =>
+    createInitialTehsilState()
+  );
+  const [tehsilPhotos, setTehsilPhotos] = useState<TehsilPhotosMap>(() =>
+    createEmptyTehsilPhotosMap()
+  );
+  const [uploadingTehsilId, setUploadingTehsilId] = useState<TehsilId | null>(
+    null
+  );
   const [photos, setPhotos] = useState<PhotoItem[]>([]);
   const [currentSlideIndex, setCurrentSlideIndex] = useState(0);
   const [mobileTab, setMobileTab] = useState<MobileTab>('controls');
@@ -239,6 +269,23 @@ export default function App() {
       } catch (err) {
         console.error('Config save error:', err);
         showToast('Could not save settings to device storage.', 'error');
+        return false;
+      }
+    },
+    [showToast]
+  );
+
+  const saveTehsilToStorage = useCallback(
+    (nextTehsil: TehsilReportState): boolean => {
+      try {
+        localStorage.setItem(
+          TEHSIL_REPORT_STORAGE_KEY,
+          JSON.stringify(nextTehsil)
+        );
+        return true;
+      } catch (err) {
+        console.error('Tehsil report save error:', err);
+        showToast('Could not save Tehsil-wise report to device storage.', 'error');
         return false;
       }
     },
@@ -475,12 +522,269 @@ export default function App() {
     setRolloverOpen(false);
   }, [saveConfigToStorage, showToast, todayCount]);
 
+  const handleUpdateTehsilField = useCallback(
+    <K extends keyof TehsilReportState>(
+      key: K,
+      value: TehsilReportState[K]
+    ) => {
+      setTehsilState((prev) => {
+        const next = { ...prev, [key]: value };
+        saveTehsilToStorage(next);
+        return next;
+      });
+    },
+    [saveTehsilToStorage]
+  );
+
+  const handleUpdateTehsilValue = useCallback(
+    (
+      tehsilId: TehsilId,
+      field: 'prevYearVal' | 'currYearVal' | 'todayVal',
+      value: number
+    ) => {
+      const cleanVal = Math.max(0, Number(value) || 0);
+      setTehsilState((prev) => {
+        const next: TehsilReportState = {
+          ...prev,
+          tehsils: prev.tehsils.map((t) =>
+            t.id === tehsilId ? { ...t, [field]: cleanVal } : t
+          ),
+        };
+        saveTehsilToStorage(next);
+        return next;
+      });
+    },
+    [saveTehsilToStorage]
+  );
+
+  const handleToggleTehsilManualOverride = useCallback(
+    (tehsilId: TehsilId, checked: boolean) => {
+      setTehsilState((prev) => {
+        const photoLen = tehsilPhotos[tehsilId]?.length || 0;
+        const next: TehsilReportState = {
+          ...prev,
+          tehsils: prev.tehsils.map((t) =>
+            t.id === tehsilId
+              ? {
+                  ...t,
+                  manualOverride: checked,
+                  todayVal: checked ? photoLen : t.todayVal,
+                }
+              : t
+          ),
+        };
+        saveTehsilToStorage(next);
+        return next;
+      });
+    },
+    [saveTehsilToStorage, tehsilPhotos]
+  );
+
+  const handleUploadTehsilPhotos = useCallback(
+    async (tehsilId: TehsilId, fileList: FileList | null) => {
+      const files = Array.from(fileList || []).filter(
+        (f) => f.type && f.type.startsWith('image/')
+      );
+      if (files.length === 0) {
+        showToast('Please select valid image files (JPG, PNG, WEBP).', 'warning');
+        return;
+      }
+
+      const tehsilName =
+        tehsilState.tehsils.find((t) => t.id === tehsilId)?.name || tehsilId;
+      setUploadingTehsilId(tehsilId);
+
+      const newlyAdded: PhotoItem[] = [];
+      for (let i = 0; i < files.length; i++) {
+        setUploadStatus(
+          `Optimizing ${tehsilName} photo ${i + 1} of ${files.length}...`
+        );
+        try {
+          const optimized = await optimizeUploadedDailyPhoto(files[i]);
+          newlyAdded.push(optimized);
+        } catch (err) {
+          console.warn('Skipped unreadable photo:', files[i].name, err);
+        }
+        if (i % 2 === 1) await yieldFrame();
+      }
+
+      setUploadStatus(null);
+      setUploadingTehsilId(null);
+
+      if (newlyAdded.length > 0) {
+        setTehsilPhotos((prev) => {
+          const updatedList = [...(prev[tehsilId] || []), ...newlyAdded];
+          showToast(
+            `Added ${newlyAdded.length} ${
+              newlyAdded.length === 1 ? 'picture' : 'pictures'
+            } to Tehsil ${tehsilName}! Total: ${updatedList.length}.`,
+            'success'
+          );
+          return { ...prev, [tehsilId]: updatedList };
+        });
+      }
+    },
+    [showToast, tehsilState.tehsils]
+  );
+
+  const handleRemoveTehsilPhoto = useCallback(
+    (tehsilId: TehsilId, photoId: string) => {
+      setTehsilPhotos((prev) => ({
+        ...prev,
+        [tehsilId]: (prev[tehsilId] || []).filter((p) => p.id !== photoId),
+      }));
+    },
+    []
+  );
+
+  const handleRemoveTehsilDuplicates = useCallback(
+    (tehsilId: TehsilId) => {
+      const list = tehsilPhotos[tehsilId] || [];
+      const seen = new Set<string>();
+      const unique: PhotoItem[] = [];
+      let removed = 0;
+      for (const p of list) {
+        const key = `${p.name}::${p.originalSize}`;
+        if (seen.has(key)) removed++;
+        else {
+          seen.add(key);
+          unique.push(p);
+        }
+      }
+      if (removed === 0) {
+        showToast('No duplicate pictures found for this Tehsil.', 'info');
+      } else {
+        setTehsilPhotos((prev) => ({ ...prev, [tehsilId]: unique }));
+        showToast(
+          `Removed ${removed} duplicate ${removed === 1 ? 'photo' : 'photos'}.`,
+          'success'
+        );
+      }
+    },
+    [showToast, tehsilPhotos]
+  );
+
+  const handleClearTehsilPhotos = useCallback(
+    (tehsilId: TehsilId) => {
+      const tehsilName =
+        tehsilState.tehsils.find((t) => t.id === tehsilId)?.name || tehsilId;
+      setTehsilPhotos((prev) => ({ ...prev, [tehsilId]: [] }));
+      showToast(`Cleared pictures for Tehsil ${tehsilName}.`, 'info');
+    },
+    [showToast, tehsilState.tehsils]
+  );
+
+  const handleTehsilDateChange = useCallback(
+    (iso: string) => {
+      setTehsilState((prev) => {
+        const next: TehsilReportState = {
+          ...prev,
+          reportDateIso: iso,
+          currYearLabel: prev.currYearLabelAuto
+            ? computeYesterdayPeriodLabel(iso)
+            : prev.currYearLabel,
+        };
+        saveTehsilToStorage(next);
+        return next;
+      });
+    },
+    [saveTehsilToStorage]
+  );
+
+  const handleSyncTehsilPeriod2Label = useCallback(() => {
+    setTehsilState((prev) => {
+      const next: TehsilReportState = {
+        ...prev,
+        currYearLabelAuto: true,
+        currYearLabel: computeYesterdayPeriodLabel(prev.reportDateIso),
+      };
+      saveTehsilToStorage(next);
+      return next;
+    });
+    showToast('Synced Current Year Prior to yesterday.', 'info');
+  }, [saveTehsilToStorage, showToast]);
+
+  const handleSyncJhangFromDaily = useCallback(() => {
+    if (photos.length > 0) {
+      setTehsilPhotos((prev) => ({ ...prev, jhang: [...photos] }));
+    }
+    setTehsilState((prev) => {
+      const next: TehsilReportState = {
+        ...prev,
+        tehsils: prev.tehsils.map((t) =>
+          t.id === 'jhang'
+            ? {
+                ...t,
+                prevYearVal: Math.max(0, Number(state.prevYearVal) || 0),
+                currYearVal: Math.max(0, Number(state.currYearVal) || 0),
+                todayVal: todayCount,
+                manualOverride: photos.length === 0 ? state.manualOverride : false,
+              }
+            : t
+        ),
+      };
+      saveTehsilToStorage(next);
+      return next;
+    });
+    showToast(
+      photos.length > 0
+        ? `Synced Tehsil Jhang (${photos.length} pictures & counts) from Daily Report!`
+        : `Synced Tehsil Jhang counts (Today: ${todayCount}) from Daily Report!`,
+      'success'
+    );
+  }, [
+    photos,
+    saveTehsilToStorage,
+    showToast,
+    state.currYearVal,
+    state.manualOverride,
+    state.prevYearVal,
+    todayCount,
+  ]);
+
+  const handleSaveTehsilReport = useCallback(() => {
+    if (saveTehsilToStorage(tehsilState)) {
+      showToast('Tehsil-wise report counts saved!', 'success');
+    }
+  }, [saveTehsilToStorage, showToast, tehsilState]);
+
+  const handleRollOverTehsilDay = useCallback(() => {
+    const summary = computeTehsilSummary(tehsilState.tehsils, tehsilPhotos);
+    setTehsilState((prev) => {
+      const nextIso = addOneDayIso(prev.reportDateIso);
+      const next: TehsilReportState = {
+        ...prev,
+        reportDateIso: nextIso,
+        currYearLabelAuto: true,
+        currYearLabel: computeYesterdayPeriodLabel(nextIso),
+        tehsils: prev.tehsils.map((t) => {
+          const rowSum = summary.rows.find((r) => r.id === t.id);
+          const todayVal = rowSum ? rowSum.effectiveTodayVal : 0;
+          return {
+            ...t,
+            currYearVal: (Number(t.currYearVal) || 0) + todayVal,
+            todayVal: 0,
+            manualOverride: false,
+          };
+        }),
+      };
+      saveTehsilToStorage(next);
+      return next;
+    });
+    setTehsilPhotos(createEmptyTehsilPhotosMap());
+    showToast(
+      `Rolled over +${summary.districtToday.toLocaleString()} across District Jhang!`,
+      'success'
+    );
+  }, [saveTehsilToStorage, showToast, tehsilPhotos, tehsilState.tehsils]);
+
   const prepareAndOpenSheet = useCallback(
     async (
       rawBlob: Blob,
       filename: string,
       mimeType: string,
-      intent: ExportIntent
+      intent: ExportIntent,
+      customSlideCount?: number
     ) => {
       const typeKey = filename.toLowerCase().endsWith('.pdf') ? 'pdf' : 'pptx';
       const typedBlob = new Blob([rawBlob], { type: mimeType });
@@ -532,7 +836,7 @@ export default function App() {
         objectUrl,
         base64DataUrl,
         typeKey,
-        slideCount: totalSlidesCount,
+        slideCount: customSlideCount ?? totalSlidesCount,
         intent,
       });
     },
@@ -611,14 +915,125 @@ export default function App() {
     [photos, prepareAndOpenSheet, showToast, state]
   );
 
+  const tehsilTotalSlidesCount = useMemo(() => {
+    const pSlides = buildTehsilPhotoSlides(
+      tehsilState.tehsils,
+      tehsilPhotos,
+      tehsilState.gridLayout
+    );
+    return 2 + pSlides.length;
+  }, [tehsilPhotos, tehsilState.gridLayout, tehsilState.tehsils]);
+
+  const tehsilTotalPhotosCount = useMemo(
+    () => getTotalTehsilPhotosCount(tehsilPhotos),
+    [tehsilPhotos]
+  );
+
+  const runTehsilPptxExport = useCallback(
+    async (intent: ExportIntent) => {
+      setExportProgress({
+        visible: true,
+        title: 'Building Tehsil-Wise PowerPoint (.pptx)',
+        status: 'Initializing 16:9 Tehsil-Wise slides...',
+        pct: 10,
+      });
+      try {
+        const result = await buildTehsilPptxExport(
+          tehsilState,
+          state.branding,
+          tehsilPhotos,
+          (status, pct) => {
+            setExportProgress({
+              visible: true,
+              title: 'Building Tehsil-Wise PowerPoint (.pptx)',
+              status,
+              pct,
+            });
+          }
+        );
+        setExportProgress((prev) => ({ ...prev, visible: false }));
+        await prepareAndOpenSheet(
+          result.blob,
+          result.filename,
+          result.mimeType,
+          intent,
+          tehsilTotalSlidesCount
+        );
+      } catch (err) {
+        console.error('Tehsil PPTX Build Error:', err);
+        setExportProgress((prev) => ({ ...prev, visible: false }));
+        showToast('Error building Tehsil-Wise PowerPoint file.', 'error');
+      }
+    },
+    [
+      prepareAndOpenSheet,
+      showToast,
+      state.branding,
+      tehsilPhotos,
+      tehsilState,
+      tehsilTotalSlidesCount,
+    ]
+  );
+
+  const runTehsilPdfExport = useCallback(
+    async (intent: ExportIntent) => {
+      setExportProgress({
+        visible: true,
+        title: 'Building Tehsil-Wise Vector PDF (.pdf)',
+        status: 'Creating 16:9 Tehsil-Wise PDF...',
+        pct: 10,
+      });
+      try {
+        const result = await buildTehsilPdfExport(
+          tehsilState,
+          state.branding,
+          tehsilPhotos,
+          (status, pct) => {
+            setExportProgress({
+              visible: true,
+              title: 'Building Tehsil-Wise Vector PDF (.pdf)',
+              status,
+              pct,
+            });
+          }
+        );
+        setExportProgress((prev) => ({ ...prev, visible: false }));
+        await prepareAndOpenSheet(
+          result.blob,
+          result.filename,
+          result.mimeType,
+          intent,
+          tehsilTotalSlidesCount
+        );
+      } catch (err) {
+        console.error('Tehsil PDF Build Error:', err);
+        setExportProgress((prev) => ({ ...prev, visible: false }));
+        showToast('Error building Tehsil-Wise PDF file.', 'error');
+      }
+    },
+    [
+      prepareAndOpenSheet,
+      showToast,
+      state.branding,
+      tehsilPhotos,
+      tehsilState,
+      tehsilTotalSlidesCount,
+    ]
+  );
+
   const handleNativeShare = useCallback(() => {
     if (!readyExport) return;
     const { file, filename } = readyExport;
-    const dotDate = formatIsoToDotDate(state.reportDateIso);
+    const dotDate = formatIsoToDotDate(
+      activePage === 'tehsil' ? tehsilState.reportDateIso : state.reportDateIso
+    );
     const shareData: ShareData = {
       files: [file],
       title: filename,
-      text: `Daily Report - LG&CD District Jhang (${dotDate})`,
+      text:
+        activePage === 'tehsil'
+          ? `Tehsil-Wise Daily Report - LG&CD District Jhang (${dotDate})`
+          : `Daily Report - LG&CD District Jhang (${dotDate})`,
     };
 
     let canShareFiles = false;
@@ -655,7 +1070,13 @@ export default function App() {
           'warning'
         );
       });
-  }, [readyExport, showToast, state.reportDateIso]);
+  }, [
+    activePage,
+    readyExport,
+    showToast,
+    state.reportDateIso,
+    tehsilState.reportDateIso,
+  ]);
 
   const handlePrintPdf = useCallback(() => {
     window.print();
@@ -684,22 +1105,49 @@ export default function App() {
 
       {/* Compact Sticky Top Header (Single Row, Clean Typographic Metadata) */}
       <header className="sticky top-0 z-30 bg-[#064e3b] text-white border-b-2 border-amber-400/80 shadow-md">
-        <div className="max-w-[1680px] mx-auto px-3.5 sm:px-6 h-14 flex items-center justify-between gap-4">
+        <div className="max-w-[1680px] mx-auto px-3.5 sm:px-6 h-14 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-xl bg-white/10 border border-amber-300/40 flex items-center justify-center shrink-0">
-              <Presentation className="w-4 h-4 text-amber-300" />
-            </div>
+            {activePage !== 'dashboard' ? (
+              <button
+                type="button"
+                onClick={() => setActivePage('dashboard')}
+                className="min-h-[36px] inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-white text-xs font-extrabold transition whitespace-nowrap shrink-0"
+                aria-label="Back to Dashboard"
+              >
+                <ArrowLeft className="w-4 h-4 shrink-0" />
+                <span className="hidden xs:inline sm:inline">Dashboard</span>
+              </button>
+            ) : (
+              <div className="w-8 h-8 rounded-xl bg-white/10 border border-amber-300/40 flex items-center justify-center shrink-0">
+                <Presentation className="w-4 h-4 text-amber-300" />
+              </div>
+            )}
             <h1 className="text-sm sm:text-base font-extrabold tracking-tight truncate">
-              LG&amp;CD District Jhang Daily Report
+              {activePage === 'dashboard'
+                ? 'LG&CD District Jhang'
+                : activePage === 'tehsil'
+                ? 'Tehsil-Wise Daily Report'
+                : 'LG&CD District Jhang Daily Report'}
             </h1>
           </div>
 
           <div className="flex items-center gap-3 shrink-0">
-            <div className="hidden sm:flex items-center gap-2 text-xs font-bold text-emerald-100 tabular-nums whitespace-nowrap">
-              <span>{photos.length} Pics</span>
-              <span aria-hidden="true">·</span>
-              <span className="text-amber-300">{totalSlidesCount} Slides</span>
-            </div>
+            {activePage === 'report' && (
+              <div className="hidden sm:flex items-center gap-2 text-xs font-bold text-emerald-100 tabular-nums whitespace-nowrap">
+                <span>{photos.length} Pics</span>
+                <span aria-hidden="true">·</span>
+                <span className="text-amber-300">{totalSlidesCount} Slides</span>
+              </div>
+            )}
+            {activePage === 'tehsil' && (
+              <div className="hidden sm:flex items-center gap-2 text-xs font-bold text-emerald-100 tabular-nums whitespace-nowrap">
+                <span>{tehsilTotalPhotosCount} Pics</span>
+                <span aria-hidden="true">·</span>
+                <span className="text-amber-300">
+                  {tehsilTotalSlidesCount} Slides
+                </span>
+              </div>
+            )}
             <PWAInstallButton
               onInstalled={() =>
                 showToast('App installed on your device!', 'success')
@@ -709,115 +1157,165 @@ export default function App() {
         </div>
       </header>
 
-      {/* Mobile View Switcher (in scroll flow so sticky chrome stays compact on small screens) */}
-      <div className="lg:hidden px-3.5 pt-3">
-        <div className="grid grid-cols-2 gap-1.5 bg-slate-200/80 p-1 rounded-2xl border border-slate-200">
-          <button
-            type="button"
-            onClick={() => setMobileTab('controls')}
-            className={`min-h-[44px] py-2 px-3 rounded-xl text-xs font-extrabold transition whitespace-nowrap ${
-              mobileTab === 'controls'
-                ? 'bg-white text-emerald-900 shadow-sm'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            1. Upload &amp; Setup
-          </button>
-          <button
-            type="button"
-            onClick={() => setMobileTab('preview')}
-            className={`min-h-[44px] py-2 px-3 rounded-xl text-xs font-extrabold transition whitespace-nowrap tabular-nums ${
-              mobileTab === 'preview'
-                ? 'bg-white text-emerald-900 shadow-sm'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            2. Slide Preview ({totalSlidesCount})
-          </button>
-        </div>
-      </div>
-
-      {/* Main Workspace */}
-      <main className="max-w-[1680px] mx-auto px-3.5 sm:px-6 pt-3 sm:pt-5 pb-28 lg:pb-8 flex flex-col lg:flex-row gap-5 items-start">
-        <ControlSidebar
-          visibleOnMobile={mobileTab === 'controls'}
+      {activePage === 'dashboard' ? (
+        <DashboardPage
           state={state}
-          photos={photos}
-          todayCount={todayCount}
-          grandTotal={grandTotal}
-          uploadStatus={uploadStatus}
-          onUploadPhotos={handleUploadPhotos}
-          onRemovePhoto={handleRemovePhoto}
-          onRemoveDuplicates={handleRemoveDuplicates}
-          onRequestClearPhotos={() => setClearPhotosOpen(true)}
-          onGridLayoutChange={handleGridLayoutChange}
-          onFitModeChange={handleFitModeChange}
-          onUpdateField={handleUpdateField}
-          onReportDateChange={handleReportDateChange}
-          onSyncPeriod2Label={handleSyncPeriod2Label}
-          onToggleManualOverride={handleToggleManualOverride}
-          onOpenRollover={() => setRolloverOpen(true)}
-          onUploadBranding={handleUploadBranding}
-          onResetBranding={handleResetBranding}
-        />
-
-        <PreviewWorkspace
-          visibleOnMobile={mobileTab === 'preview'}
-          state={state}
+          tehsilState={tehsilState}
+          tehsilPhotos={tehsilPhotos}
           photos={photos}
           todayCount={todayCount}
           grandTotal={grandTotal}
           photoSlidesCount={photoSlidesCount}
           totalSlidesCount={totalSlidesCount}
-          currentSlideIndex={currentSlideIndex}
-          onSelectSlide={setCurrentSlideIndex}
-          onExportPptx={() => runPptxExport('export')}
-          onExportPdf={() => runPdfExport('export')}
-          onSharePptx={() => runPptxExport('share')}
-          onSharePdf={() => runPdfExport('share')}
+          onOpenReport={(initialTab) => {
+            if (initialTab) setMobileTab(initialTab);
+            setActivePage('report');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+          onOpenTehsilReport={() => {
+            setActivePage('tehsil');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
         />
-      </main>
+      ) : activePage === 'tehsil' ? (
+        <TehsilReportPage
+          state={tehsilState}
+          branding={state.branding}
+          photosMap={tehsilPhotos}
+          uploadingTehsilId={uploadingTehsilId}
+          uploadStatus={uploadStatus}
+          jhangDailyTodayCount={todayCount}
+          jhangDailyPhotosCount={photos.length}
+          onUpdateField={handleUpdateTehsilField}
+          onUpdateTehsilValue={handleUpdateTehsilValue}
+          onToggleTehsilManualOverride={handleToggleTehsilManualOverride}
+          onUploadTehsilPhotos={handleUploadTehsilPhotos}
+          onRemoveTehsilPhoto={handleRemoveTehsilPhoto}
+          onRemoveTehsilDuplicates={handleRemoveTehsilDuplicates}
+          onClearTehsilPhotos={handleClearTehsilPhotos}
+          onReportDateChange={handleTehsilDateChange}
+          onSyncPeriod2Label={handleSyncTehsilPeriod2Label}
+          onSyncJhangFromDaily={handleSyncJhangFromDaily}
+          onSaveReport={handleSaveTehsilReport}
+          onRollOverDay={handleRollOverTehsilDay}
+          onExportPptx={() => runTehsilPptxExport('export')}
+          onExportPdf={() => runTehsilPdfExport('export')}
+          onSharePptx={() => runTehsilPptxExport('share')}
+          onSharePdf={() => runTehsilPdfExport('share')}
+        />
+      ) : (
+        <>
+          {/* Mobile View Switcher (in scroll flow so sticky chrome stays compact on small screens) */}
+          <div className="lg:hidden px-3.5 pt-3">
+            <div className="grid grid-cols-2 gap-1.5 bg-slate-200/80 p-1 rounded-2xl border border-slate-200">
+              <button
+                type="button"
+                onClick={() => setMobileTab('controls')}
+                className={`min-h-[44px] py-2 px-3 rounded-xl text-xs font-extrabold transition whitespace-nowrap ${
+                  mobileTab === 'controls'
+                    ? 'bg-white text-emerald-900 shadow-sm'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                1. Upload &amp; Setup
+              </button>
+              <button
+                type="button"
+                onClick={() => setMobileTab('preview')}
+                className={`min-h-[44px] py-2 px-3 rounded-xl text-xs font-extrabold transition whitespace-nowrap tabular-nums ${
+                  mobileTab === 'preview'
+                    ? 'bg-white text-emerald-900 shadow-sm'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                2. Slide Preview ({totalSlidesCount})
+              </button>
+            </div>
+          </div>
 
-      {/* Sticky Mobile Bottom Action Bar */}
-      <div className="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-xl border-t border-slate-200 shadow-[0_-6px_24px_rgba(15,23,42,0.08)] px-2.5 pt-2 pb-safe">
-        <div className="grid grid-cols-4 gap-1.5 max-w-xl mx-auto">
-          <button
-            type="button"
-            onClick={() => runPptxExport('export')}
-            className="min-h-[48px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-xl bg-emerald-700 text-white font-extrabold text-[10px] shadow-sm active:scale-95 transition whitespace-nowrap"
-          >
-            <Download className="w-4 h-4 shrink-0" />
-            <span>Export PPTX</span>
-          </button>
+          {/* Main Workspace */}
+          <main className="max-w-[1680px] mx-auto px-3.5 sm:px-6 pt-3 sm:pt-5 pb-28 lg:pb-8 flex flex-col lg:flex-row gap-5 items-start">
+            <ControlSidebar
+              visibleOnMobile={mobileTab === 'controls'}
+              state={state}
+              photos={photos}
+              todayCount={todayCount}
+              grandTotal={grandTotal}
+              uploadStatus={uploadStatus}
+              onUploadPhotos={handleUploadPhotos}
+              onRemovePhoto={handleRemovePhoto}
+              onRemoveDuplicates={handleRemoveDuplicates}
+              onRequestClearPhotos={() => setClearPhotosOpen(true)}
+              onGridLayoutChange={handleGridLayoutChange}
+              onFitModeChange={handleFitModeChange}
+              onUpdateField={handleUpdateField}
+              onReportDateChange={handleReportDateChange}
+              onSyncPeriod2Label={handleSyncPeriod2Label}
+              onToggleManualOverride={handleToggleManualOverride}
+              onOpenRollover={() => setRolloverOpen(true)}
+              onUploadBranding={handleUploadBranding}
+              onResetBranding={handleResetBranding}
+            />
 
-          <button
-            type="button"
-            onClick={() => runPdfExport('export')}
-            className="min-h-[48px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-xl bg-amber-600 text-white font-extrabold text-[10px] shadow-sm active:scale-95 transition whitespace-nowrap"
-          >
-            <FileDown className="w-4 h-4 shrink-0" />
-            <span>Export PDF</span>
-          </button>
+            <PreviewWorkspace
+              visibleOnMobile={mobileTab === 'preview'}
+              state={state}
+              photos={photos}
+              todayCount={todayCount}
+              grandTotal={grandTotal}
+              photoSlidesCount={photoSlidesCount}
+              totalSlidesCount={totalSlidesCount}
+              currentSlideIndex={currentSlideIndex}
+              onSelectSlide={setCurrentSlideIndex}
+              onExportPptx={() => runPptxExport('export')}
+              onExportPdf={() => runPdfExport('export')}
+              onSharePptx={() => runPptxExport('share')}
+              onSharePdf={() => runPdfExport('share')}
+            />
+          </main>
 
-          <button
-            type="button"
-            onClick={() => runPptxExport('share')}
-            className="min-h-[48px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-xl bg-emerald-50 text-emerald-900 border border-emerald-300 font-extrabold text-[10px] active:scale-95 transition whitespace-nowrap"
-          >
-            <Share2 className="w-4 h-4 text-emerald-700 shrink-0" />
-            <span>Share PPTX</span>
-          </button>
+          {/* Sticky Mobile Bottom Action Bar */}
+          <div className="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-xl border-t border-slate-200 shadow-[0_-6px_24px_rgba(15,23,42,0.08)] px-2.5 pt-2 pb-safe">
+            <div className="grid grid-cols-4 gap-1.5 max-w-xl mx-auto">
+              <button
+                type="button"
+                onClick={() => runPptxExport('export')}
+                className="min-h-[48px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-xl bg-emerald-700 text-white font-extrabold text-[10px] shadow-sm active:scale-95 transition whitespace-nowrap"
+              >
+                <Download className="w-4 h-4 shrink-0" />
+                <span>Export PPTX</span>
+              </button>
 
-          <button
-            type="button"
-            onClick={() => runPdfExport('share')}
-            className="min-h-[48px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-xl bg-slate-100 text-slate-900 border border-slate-300 font-extrabold text-[10px] active:scale-95 transition whitespace-nowrap"
-          >
-            <Share2 className="w-4 h-4 text-slate-700 shrink-0" />
-            <span>Share PDF</span>
-          </button>
-        </div>
-      </div>
+              <button
+                type="button"
+                onClick={() => runPdfExport('export')}
+                className="min-h-[48px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-xl bg-amber-600 text-white font-extrabold text-[10px] shadow-sm active:scale-95 transition whitespace-nowrap"
+              >
+                <FileDown className="w-4 h-4 shrink-0" />
+                <span>Export PDF</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => runPptxExport('share')}
+                className="min-h-[48px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-xl bg-emerald-50 text-emerald-900 border border-emerald-300 font-extrabold text-[10px] active:scale-95 transition whitespace-nowrap"
+              >
+                <Share2 className="w-4 h-4 text-emerald-700 shrink-0" />
+                <span>Share PPTX</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => runPdfExport('share')}
+                className="min-h-[48px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-xl bg-slate-100 text-slate-900 border border-slate-300 font-extrabold text-[10px] active:scale-95 transition whitespace-nowrap"
+              >
+                <Share2 className="w-4 h-4 text-slate-700 shrink-0" />
+                <span>Share PDF</span>
+              </button>
+            </div>
+          </div>
+        </>
+      )}
 
       {/* Modals & Bottom Sheets */}
       <ExportProgressModal
@@ -857,12 +1355,20 @@ export default function App() {
       />
 
       {/* Dedicated Print Container for "Print / Save as PDF" */}
-      <PrintSlides
-        state={state}
-        photos={photos}
-        todayCount={todayCount}
-        grandTotal={grandTotal}
-      />
+      {activePage === 'tehsil' ? (
+        <PrintTehsilSlides
+          state={tehsilState}
+          branding={state.branding}
+          photosMap={tehsilPhotos}
+        />
+      ) : (
+        <PrintSlides
+          state={state}
+          photos={photos}
+          todayCount={todayCount}
+          grandTotal={grandTotal}
+        />
+      )}
 
       <OfflineIndicator />
     </div>
