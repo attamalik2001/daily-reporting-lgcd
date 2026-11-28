@@ -12,8 +12,10 @@ import {
   RolloverModal,
   SaveShareSheet,
 } from './components/Modals';
+import { OfflineIndicator } from './components/OfflineIndicator';
 import { PreviewWorkspace } from './components/PreviewWorkspace';
 import { PrintSlides } from './components/PrintSlides';
+import { PWAInstallButton } from './components/PWAInstallButton';
 import {
   BRANDING_STORAGE_KEY,
   BrandingAssets,
@@ -692,10 +694,17 @@ export default function App() {
             </h1>
           </div>
 
-          <div className="flex items-center gap-2 text-xs font-bold text-emerald-100 shrink-0 tabular-nums whitespace-nowrap">
-            <span>{photos.length} Pics</span>
-            <span aria-hidden="true">·</span>
-            <span className="text-amber-300">{totalSlidesCount} Slides</span>
+          <div className="flex items-center gap-3 shrink-0">
+            <div className="hidden sm:flex items-center gap-2 text-xs font-bold text-emerald-100 tabular-nums whitespace-nowrap">
+              <span>{photos.length} Pics</span>
+              <span aria-hidden="true">·</span>
+              <span className="text-amber-300">{totalSlidesCount} Slides</span>
+            </div>
+            <PWAInstallButton
+              onInstalled={() =>
+                showToast('App installed on your device!', 'success')
+              }
+            />
           </div>
         </div>
       </header>
@@ -854,6 +863,8 @@ export default function App() {
         todayCount={todayCount}
         grandTotal={grandTotal}
       />
+
+      <OfflineIndicator />
     </div>
   );
 }
