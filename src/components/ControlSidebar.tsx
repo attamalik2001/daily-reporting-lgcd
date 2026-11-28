@@ -47,7 +47,6 @@ interface ControlSidebarProps {
   onOpenRollover: () => void;
   onUploadBranding: (key: keyof BrandingAssets, file: File | undefined) => void;
   onResetBranding: (key: keyof BrandingAssets) => void;
-  firebaseSignedIn: boolean;
   firebaseSyncing: boolean;
   onSaveDailyToFirebase: () => void;
 }
@@ -72,7 +71,6 @@ export const ControlSidebar: React.FC<ControlSidebarProps> = ({
   onOpenRollover,
   onUploadBranding,
   onResetBranding,
-  firebaseSignedIn,
   firebaseSyncing,
   onSaveDailyToFirebase,
 }) => {
@@ -492,9 +490,7 @@ export const ControlSidebar: React.FC<ControlSidebarProps> = ({
             <span>
               {firebaseSyncing
                 ? 'Saving Data to Firebase...'
-                : firebaseSignedIn
-                ? 'Save Report Data to Firebase (No Pictures)'
-                : 'Sign In & Save Data to Firebase'}
+                : 'Save Report Data to Firebase (No Pictures)'}
             </span>
           </button>
         </div>

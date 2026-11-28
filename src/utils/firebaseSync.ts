@@ -22,6 +22,8 @@ import {
 import { computeYesterdayPeriodLabel, getTodayIsoDate } from './dateHelpers';
 import { computeTehsilSummary } from './tehsilHelpers';
 
+export const DEFAULT_PORTAL_ID = 'lgcd_district_jhang';
+
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const VALID_GRIDS: GridLayoutKey[] = ['4x2', '3x2', '2x2', '5x2'];
 const VALID_FITS: FitMode[] = ['contain', 'cover'];
@@ -54,7 +56,7 @@ function sanitizeFit(val: unknown): FitMode {
 
 export interface FirebaseDailyHistoryEntry {
   id: string;
-  ownerId: string;
+  portalId: string;
   reportType: 'single' | 'tehsil';
   reportDateIso: string;
   title: string;
@@ -87,20 +89,20 @@ export interface CloudDailyReportPayload {
 }
 
 /**
- * Persists Daily Report numeric & header configuration to Firestore.
- * NEVER stores uploaded daily photos or base64 branding portraits.
+ * Directly persists Daily Report numeric & header configuration to Firestore
+ * without requiring user sign-in. NEVER stores uploaded daily photos or branding images.
  */
 export async function saveDailyReportToFirestore(
-  uid: string,
   state: ReportState,
   todayCount: number,
   grandTotal: number
 ): Promise<void> {
-  const path = `users/${uid}/configs/dailyReport`;
-  const ref = doc(db, 'users', uid, 'configs', 'dailyReport');
+  const portalId = DEFAULT_PORTAL_ID;
+  const path = `portals/${portalId}/configs/dailyReport`;
+  const ref = doc(db, 'portals', portalId, 'configs', 'dailyReport');
 
   const payload = {
-    ownerId: uid,
+    portalId,
     initiativeHeader: sanitizeStr(state.initiativeHeader, 80, 'CM INITIATIVE'),
     departmentName: sanitizeStr(
       state.departmentName,
@@ -140,16 +142,16 @@ export async function saveDailyReportToFirestore(
 }
 
 /**
- * Persists Tehsil-Wise (Jhang, Shorkot, Ahmad Pur Sial, 18-Hazari) and District Total
- * numeric & header data to Firestore. NEVER stores pictures.
+ * Directly persists Tehsil-Wise (Jhang, Shorkot, Ahmad Pur Sial, 18-Hazari) and District Total
+ * numeric & header data to Firestore without sign-in. NEVER stores pictures.
  */
 export async function saveTehsilReportToFirestore(
-  uid: string,
   state: TehsilReportState,
   photosMap: TehsilPhotosMap
 ): Promise<void> {
-  const path = `users/${uid}/configs/tehsilReport`;
-  const ref = doc(db, 'users', uid, 'configs', 'tehsilReport');
+  const portalId = DEFAULT_PORTAL_ID;
+  const path = `portals/${portalId}/configs/tehsilReport`;
+  const ref = doc(db, 'portals', portalId, 'configs', 'tehsilReport');
   const summary = computeTehsilSummary(state.tehsils, photosMap);
 
   const byId = (id: string) =>
@@ -166,7 +168,7 @@ export async function saveTehsilReportToFirestore(
   const hazari18 = byId('18-hazari');
 
   const payload = {
-    ownerId: uid,
+    portalId,
     initiativeHeader: sanitizeStr(state.initiativeHeader, 80, 'CM INITIATIVE'),
     departmentName: sanitizeStr(
       state.departmentName,
@@ -223,27 +225,25 @@ export async function saveTehsilReportToFirestore(
 }
 
 /**
- * Saves a dated numeric summary snapshot to `/users/{uid}/dailyHistory/{recordId}`.
+ * Directly saves a dated numeric summary snapshot to `/portals/lgcd_district_jhang/dailyHistory/{recordId}`.
  * NEVER stores pictures.
  */
-export async function saveHistoryRecordToFirestore(
-  uid: string,
-  params: {
-    reportType: 'single' | 'tehsil';
-    reportDateIso: string;
-    title: string;
-    lgOrDistrictName: string;
-    prevYearVal: number;
-    currYearVal: number;
-    todayVal: number;
-    grandTotal: number;
-    tehsilBreakdownSummary: string;
-  }
-): Promise<void> {
+export async function saveHistoryRecordToFirestore(params: {
+  reportType: 'single' | 'tehsil';
+  reportDateIso: string;
+  title: string;
+  lgOrDistrictName: string;
+  prevYearVal: number;
+  currYearVal: number;
+  todayVal: number;
+  grandTotal: number;
+  tehsilBreakdownSummary: string;
+}): Promise<void> {
+  const portalId = DEFAULT_PORTAL_ID;
   const safeDate = sanitizeIsoDate(params.reportDateIso);
   const recordId = `${params.reportType}_${safeDate}`;
-  const path = `users/${uid}/dailyHistory/${recordId}`;
-  const ref = doc(db, 'users', uid, 'dailyHistory', recordId);
+  const path = `portals/${portalId}/dailyHistory/${recordId}`;
+  const ref = doc(db, 'portals', portalId, 'dailyHistory', recordId);
 
   const mutableFields = {
     reportType: params.reportType,
@@ -264,7 +264,7 @@ export async function saveHistoryRecordToFirestore(
       await updateDoc(ref, mutableFields);
     } else {
       await setDoc(ref, {
-        ownerId: uid,
+        portalId,
         ...mutableFields,
         createdAt: serverTimestamp(),
       });
@@ -275,30 +275,31 @@ export async function saveHistoryRecordToFirestore(
 }
 
 export async function deleteHistoryRecordFromFirestore(
-  uid: string,
   recordId: string
 ): Promise<void> {
-  const path = `users/${uid}/dailyHistory/${recordId}`;
+  const portalId = DEFAULT_PORTAL_ID;
+  const path = `portals/${portalId}/dailyHistory/${recordId}`;
   try {
-    await deleteDoc(doc(db, 'users', uid, 'dailyHistory', recordId));
+    await deleteDoc(doc(db, 'portals', portalId, 'dailyHistory', recordId));
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, path);
   }
 }
 
-export async function loadCloudReportsOnce(uid: string): Promise<{
+export async function loadCloudReportsOnce(): Promise<{
   dailyConfig: CloudDailyReportPayload | null;
   tehsilConfig: Partial<TehsilReportState> | null;
 }> {
-  const dailyPath = `users/${uid}/configs/dailyReport`;
-  const tehsilPath = `users/${uid}/configs/tehsilReport`;
+  const portalId = DEFAULT_PORTAL_ID;
+  const dailyPath = `portals/${portalId}/configs/dailyReport`;
+  const tehsilPath = `portals/${portalId}/configs/tehsilReport`;
 
   let dailyConfig: CloudDailyReportPayload | null = null;
   let tehsilConfig: Partial<TehsilReportState> | null = null;
 
   try {
     const dailySnap = await getDoc(
-      doc(db, 'users', uid, 'configs', 'dailyReport')
+      doc(db, 'portals', portalId, 'configs', 'dailyReport')
     );
     if (dailySnap.exists()) {
       const d = dailySnap.data();
@@ -331,7 +332,7 @@ export async function loadCloudReportsOnce(uid: string): Promise<{
 
   try {
     const tehsilSnap = await getDoc(
-      doc(db, 'users', uid, 'configs', 'tehsilReport')
+      doc(db, 'portals', portalId, 'configs', 'tehsilReport')
     );
     if (tehsilSnap.exists()) {
       const d = tehsilSnap.data();
@@ -403,14 +404,14 @@ export async function loadCloudReportsOnce(uid: string): Promise<{
 }
 
 export function subscribeDailyHistory(
-  uid: string,
   onRecords: (records: FirebaseDailyHistoryEntry[]) => void,
   onErrorCallback?: (err: Error) => void
 ): () => void {
-  const path = `users/${uid}/dailyHistory`;
+  const portalId = DEFAULT_PORTAL_ID;
+  const path = `portals/${portalId}/dailyHistory`;
   const q = query(
-    collection(db, 'users', uid, 'dailyHistory'),
-    where('ownerId', '==', uid)
+    collection(db, 'portals', portalId, 'dailyHistory'),
+    where('portalId', '==', portalId)
   );
 
   return onSnapshot(
@@ -425,7 +426,7 @@ export function subscribeDailyHistory(
         }
         return {
           id: docSnap.id,
-          ownerId: String(d.ownerId || uid),
+          portalId: String(d.portalId || portalId),
           reportType: d.reportType === 'tehsil' ? 'tehsil' : 'single',
           reportDateIso: sanitizeIsoDate(d.reportDateIso),
           title: sanitizeStr(d.title, 140),

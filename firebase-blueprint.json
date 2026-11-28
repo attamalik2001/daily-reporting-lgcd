@@ -5,10 +5,10 @@
       "description": "Numeric and header configuration for the LG&CD District Jhang Daily Report (no image payloads).",
       "type": "object",
       "properties": {
-        "ownerId": {
+        "portalId": {
           "type": "string",
-          "description": "Firebase Auth UID of the report owner.",
-          "maxLength": 128,
+          "description": "District portal identifier.",
+          "maxLength": 64,
           "pattern": "^[a-zA-Z0-9_\\-]+$"
         },
         "initiativeHeader": {
@@ -78,7 +78,7 @@
         }
       },
       "required": [
-        "ownerId",
+        "portalId",
         "initiativeHeader",
         "departmentName",
         "reportTitle",
@@ -103,9 +103,9 @@
       "description": "Tehsil-wise (Jhang, Shorkot, Ahmad Pur Sial, 18-Hazari) and District Jhang Total numeric data (no image payloads).",
       "type": "object",
       "properties": {
-        "ownerId": {
+        "portalId": {
           "type": "string",
-          "maxLength": 128,
+          "maxLength": 64,
           "pattern": "^[a-zA-Z0-9_\\-]+$"
         },
         "initiativeHeader": {
@@ -173,7 +173,7 @@
         }
       },
       "required": [
-        "ownerId",
+        "portalId",
         "initiativeHeader",
         "departmentName",
         "reportTitle",
@@ -211,9 +211,9 @@
       "description": "Saved daily or tehsil-wise summary ledger entry stored in Firebase without images.",
       "type": "object",
       "properties": {
-        "ownerId": {
+        "portalId": {
           "type": "string",
-          "maxLength": 128,
+          "maxLength": 64,
           "pattern": "^[a-zA-Z0-9_\\-]+$"
         },
         "reportType": {
@@ -253,7 +253,7 @@
         }
       },
       "required": [
-        "ownerId",
+        "portalId",
         "reportType",
         "reportDateIso",
         "title",
@@ -269,13 +269,13 @@
     }
   },
   "firestore": {
-    "/users/{userId}/configs/{configId}": {
+    "/portals/{portalId}/configs/{configId}": {
       "schema": { "$ref": "#/entities/DailyReportConfig" },
-      "description": "User-scoped configuration documents (`dailyReport` and `tehsilReport`) storing numeric counts and headers only (no photos)."
+      "description": "Direct-access portal configuration documents (`dailyReport` and `tehsilReport`) storing numeric counts and headers only (no photos)."
     },
-    "/users/{userId}/dailyHistory/{recordId}": {
+    "/portals/{portalId}/dailyHistory/{recordId}": {
       "schema": { "$ref": "#/entities/DailyHistoryRecord" },
-      "description": "User-scoped history snapshots of Daily and Tehsil-Wise numeric totals (no photos)."
+      "description": "Direct-access history snapshots of Daily and Tehsil-Wise numeric totals (no photos)."
     }
   }
 }

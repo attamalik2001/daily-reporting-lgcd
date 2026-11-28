@@ -66,7 +66,6 @@ interface TehsilReportPageProps {
   onExportPdf: () => void;
   onSharePptx: () => void;
   onSharePdf: () => void;
-  firebaseSignedIn: boolean;
   firebaseSyncing: boolean;
   onSaveTehsilToFirebase: () => void;
 }
@@ -95,7 +94,6 @@ export const TehsilReportPage: React.FC<TehsilReportPageProps> = ({
   onExportPdf,
   onSharePptx,
   onSharePdf,
-  firebaseSignedIn,
   firebaseSyncing,
   onSaveTehsilToFirebase,
 }) => {
@@ -615,9 +613,7 @@ export const TehsilReportPage: React.FC<TehsilReportPageProps> = ({
               <span>
                 {firebaseSyncing
                   ? 'Saving Tehsil Data to Firebase...'
-                  : firebaseSignedIn
-                  ? 'Save Tehsil Data to Firebase (No Pictures)'
-                  : 'Sign In & Save Tehsil Data to Firebase'}
+                  : 'Save Tehsil Data to Firebase (No Pictures)'}
               </span>
             </button>
           </section>

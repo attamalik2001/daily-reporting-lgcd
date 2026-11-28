@@ -12,28 +12,16 @@ service cloud.firestore {
       return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
 
+    function isActivePortal(portalId) {
+      return isValidId(portalId) && portalId == 'lgcd_district_jhang';
+    }
+
     function incoming() {
       return request.resource.data;
     }
 
     function existing() {
       return resource.data;
-    }
-
-    function isSignedIn() {
-      return request.auth != null;
-    }
-
-    function isVerifiedUser() {
-      return isSignedIn() && request.auth.token.email_verified == true;
-    }
-
-    function isOwner(userId) {
-      return isSignedIn() && request.auth.uid == userId;
-    }
-
-    function isVerifiedOwner(userId) {
-      return isVerifiedUser() && request.auth.uid == userId;
     }
 
     function isNonNegNumber(val) {
@@ -57,9 +45,9 @@ service cloud.firestore {
     }
 
     // Entity 1: DailyReportConfig (no image fields allowed)
-    function isValidDailyReportConfig(data) {
+    function isValidDailyReportConfig(data, portalId) {
       let allowedKeys = [
-        'ownerId',
+        'portalId',
         'initiativeHeader',
         'departmentName',
         'reportTitle',
@@ -80,8 +68,8 @@ service cloud.firestore {
       ];
       return data.keys().hasAll(allowedKeys) &&
         data.keys().hasOnly(allowedKeys) &&
-        isValidId(data.ownerId) &&
-        data.ownerId == request.auth.uid &&
+        isActivePortal(data.portalId) &&
+        data.portalId == portalId &&
         isBoundedStr(data.initiativeHeader, 80) &&
         isBoundedStr(data.departmentName, 120) &&
         isBoundedStr(data.reportTitle, 120) &&
@@ -102,9 +90,9 @@ service cloud.firestore {
     }
 
     // Entity 2: TehsilReportConfig (no image fields allowed)
-    function isValidTehsilReportConfig(data) {
+    function isValidTehsilReportConfig(data, portalId) {
       let allowedKeys = [
-        'ownerId',
+        'portalId',
         'initiativeHeader',
         'departmentName',
         'reportTitle',
@@ -138,8 +126,8 @@ service cloud.firestore {
       ];
       return data.keys().hasAll(allowedKeys) &&
         data.keys().hasOnly(allowedKeys) &&
-        isValidId(data.ownerId) &&
-        data.ownerId == request.auth.uid &&
+        isActivePortal(data.portalId) &&
+        data.portalId == portalId &&
         isBoundedStr(data.initiativeHeader, 80) &&
         isBoundedStr(data.departmentName, 120) &&
         isBoundedStr(data.reportTitle, 140) &&
@@ -173,9 +161,9 @@ service cloud.firestore {
     }
 
     // Entity 3: DailyHistoryRecord (numeric summary ledger, no images)
-    function isValidDailyHistoryRecord(data) {
+    function isValidDailyHistoryRecord(data, portalId) {
       let allowedKeys = [
-        'ownerId',
+        'portalId',
         'reportType',
         'reportDateIso',
         'title',
@@ -190,8 +178,8 @@ service cloud.firestore {
       ];
       return data.keys().hasAll(allowedKeys) &&
         data.keys().hasOnly(allowedKeys) &&
-        isValidId(data.ownerId) &&
-        data.ownerId == request.auth.uid &&
+        isActivePortal(data.portalId) &&
+        data.portalId == portalId &&
         data.reportType in ['single', 'tehsil'] &&
         isValidIsoDate(data.reportDateIso) &&
         isBoundedStr(data.title, 140) &&
@@ -205,20 +193,20 @@ service cloud.firestore {
         data.updatedAt == request.time;
     }
 
-    match /users/{userId}/configs/{configId} {
-      allow get: if isValidId(userId) && isValidId(configId) && isOwner(userId);
+    match /portals/{portalId}/configs/{configId} {
+      allow get: if isActivePortal(portalId) && configId in ['dailyReport', 'tehsilReport'];
       allow list: if false;
 
-      allow create: if isValidId(userId) && isValidId(configId) && isVerifiedOwner(userId) && (
-        (configId == 'dailyReport' && isValidDailyReportConfig(incoming())) ||
-        (configId == 'tehsilReport' && isValidTehsilReportConfig(incoming()))
+      allow create: if isActivePortal(portalId) && (
+        (configId == 'dailyReport' && isValidDailyReportConfig(incoming(), portalId)) ||
+        (configId == 'tehsilReport' && isValidTehsilReportConfig(incoming(), portalId))
       );
 
-      allow update: if isValidId(userId) && isValidId(configId) && isVerifiedOwner(userId) && (
+      allow update: if isActivePortal(portalId) && (
         (
           configId == 'dailyReport' &&
-          isValidDailyReportConfig(incoming()) &&
-          incoming().ownerId == existing().ownerId &&
+          isValidDailyReportConfig(incoming(), portalId) &&
+          incoming().portalId == existing().portalId &&
           incoming().diff(existing()).affectedKeys().hasOnly([
             'initiativeHeader',
             'departmentName',
@@ -241,8 +229,8 @@ service cloud.firestore {
         ) ||
         (
           configId == 'tehsilReport' &&
-          isValidTehsilReportConfig(incoming()) &&
-          incoming().ownerId == existing().ownerId &&
+          isValidTehsilReportConfig(incoming(), portalId) &&
+          incoming().portalId == existing().portalId &&
           incoming().diff(existing()).affectedKeys().hasOnly([
             'initiativeHeader',
             'departmentName',
@@ -278,20 +266,20 @@ service cloud.firestore {
         )
       );
 
-      allow delete: if isValidId(userId) && isValidId(configId) && isVerifiedOwner(userId);
+      allow delete: if false;
     }
 
-    match /users/{userId}/dailyHistory/{recordId} {
-      allow get: if isValidId(userId) && isValidId(recordId) && isOwner(userId);
-      allow list: if isValidId(userId) && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+    match /portals/{portalId}/dailyHistory/{recordId} {
+      allow get: if isActivePortal(portalId) && isValidId(recordId);
+      allow list: if isActivePortal(portalId) && resource.data.portalId == portalId;
 
-      allow create: if isValidId(userId) && isValidId(recordId) && isVerifiedOwner(userId) &&
-        isValidDailyHistoryRecord(incoming()) &&
+      allow create: if isActivePortal(portalId) && isValidId(recordId) &&
+        isValidDailyHistoryRecord(incoming(), portalId) &&
         incoming().createdAt == request.time;
 
-      allow update: if isValidId(userId) && isValidId(recordId) && isVerifiedOwner(userId) &&
-        isValidDailyHistoryRecord(incoming()) &&
-        incoming().ownerId == existing().ownerId &&
+      allow update: if isActivePortal(portalId) && isValidId(recordId) &&
+        isValidDailyHistoryRecord(incoming(), portalId) &&
+        incoming().portalId == existing().portalId &&
         incoming().createdAt == existing().createdAt &&
         incoming().diff(existing()).affectedKeys().hasOnly([
           'reportType',
@@ -306,7 +294,7 @@ service cloud.firestore {
           'updatedAt'
         ]);
 
-      allow delete: if isValidId(userId) && isValidId(recordId) && isVerifiedOwner(userId);
+      allow delete: if isActivePortal(portalId) && isValidId(recordId);
     }
   }
 }
