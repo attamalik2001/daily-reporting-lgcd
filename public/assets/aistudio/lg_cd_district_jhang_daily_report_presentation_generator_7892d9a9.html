@@ -1,0 +1,2518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>LG&CD District Jhang — Daily Report Presentation Generator</title>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Export Libraries: PptxGenJS & jsPDF -->
+  <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(6, 95, 70, 0.04);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(4, 120, 87, 0.35);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(4, 120, 87, 0.6);
+    }
+
+    /* Fixed 16:9 1280x720 preview stage scaled dynamically */
+    .slide-canvas-root {
+      width: 1280px;
+      height: 720px;
+      transform-origin: top left;
+    }
+
+    /* Mobile safe area padding for bottom bar */
+    .pb-safe {
+      padding-bottom: max(0.65rem, env(safe-area-inset-bottom));
+    }
+
+    /* Hidden on screen, shown only during Print / Save as PDF */
+    #printSlidesContainer {
+      display: none;
+    }
+
+    /* Exact 16:9 Landscape Print CSS for bulletproof "Print / Save as PDF" */
+    @media print {
+      @page {
+        size: 10in 5.625in;
+        margin: 0;
+      }
+      html, body {
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+        width: 10in !important;
+        height: auto !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      body > *:not(#printSlidesContainer) {
+        display: none !important;
+      }
+      #printSlidesContainer {
+        display: block !important;
+        width: 10in !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      .print-slide-page {
+        width: 10in !important;
+        height: 5.625in !important;
+        page-break-after: always !important;
+        break-after: page !important;
+        overflow: hidden !important;
+        position: relative !important;
+        background: #ffffff !important;
+        box-sizing: border-box !important;
+      }
+      .print-slide-page:last-child {
+        page-break-after: auto !important;
+        break-after: auto !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-emerald-50 via-white to-amber-50/40 text-slate-800 antialiased selection:bg-emerald-200 selection:text-emerald-950">
+
+  <!-- Toast Notification Stack -->
+  <div id="toastContainer" class="fixed top-4 right-4 left-4 sm:left-auto z-[70] flex flex-col gap-2 sm:max-w-sm w-auto pointer-events-none"></div>
+
+  <!-- Export Progress Modal -->
+  <div id="exportProgressModal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-slate-900/65 backdrop-blur-sm p-4">
+    <div class="bg-white/95 backdrop-blur-xl rounded-3xl shadow-2xl border border-emerald-200 max-w-md w-full p-6 text-center">
+      <div class="w-14 h-14 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-600 flex items-center justify-center shadow-lg shadow-emerald-600/30">
+        <svg class="w-7 h-7 text-white animate-spin" fill="none" viewBox="0 0 24 24">
+          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+        </svg>
+      </div>
+      <h3 id="exportModalTitle" class="text-lg font-extrabold text-slate-900">Building Presentation...</h3>
+      <p id="exportModalStatus" class="text-sm text-slate-600 mt-1">Preparing slides and images</p>
+      <div class="w-full bg-slate-200 rounded-full h-3 mt-5 overflow-hidden">
+        <div id="exportProgressBar" class="h-full bg-gradient-to-r from-emerald-500 via-teal-500 to-amber-500 rounded-full transition-all duration-200" style="width: 5%"></div>
+      </div>
+      <p id="exportProgressPct" class="text-xs font-extrabold text-emerald-700 mt-2">5%</p>
+    </div>
+  </div>
+
+  <!-- BULLETPROOF TWO-STEP SYNCHRONOUS "SAVE & SHARE READY" BOTTOM SHEET / MODAL -->
+  <div id="saveShareSheet" class="fixed inset-0 z-[60] hidden items-end sm:items-center justify-center bg-slate-900/65 backdrop-blur-sm p-0 sm:p-4 overflow-y-auto">
+    <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl border border-emerald-200 p-5 sm:p-6 pb-safe max-h-[92vh] overflow-y-auto">
+      <!-- Mobile Drag Handle -->
+      <div class="w-12 h-1.5 bg-slate-200 rounded-full mx-auto mb-4 sm:hidden"></div>
+
+      <!-- Modal Header -->
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-600 text-white flex items-center justify-center shadow-lg shadow-emerald-600/30 shrink-0">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+            </svg>
+          </div>
+          <div>
+            <span id="sheetReadyBadge" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-extrabold uppercase tracking-wider">
+              File Ready • Tap Below
+            </span>
+            <h3 id="sheetHeading" class="text-base sm:text-lg font-extrabold text-slate-900 mt-0.5">Save or Share Your Report</h3>
+          </div>
+        </div>
+        <button id="btnCloseSaveShareSheet" type="button" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition" aria-label="Close">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- File Info Summary Card -->
+      <div class="mt-4 rounded-2xl bg-gradient-to-r from-emerald-50 via-teal-50/60 to-amber-50/40 border border-emerald-200 p-3.5">
+        <div class="flex items-center gap-3">
+          <div id="sheetFileTypeBadge" class="w-12 h-12 rounded-xl bg-emerald-700 text-white font-black text-xs flex items-center justify-center shrink-0 shadow-md">
+            PPTX
+          </div>
+          <div class="min-w-0 flex-1">
+            <p id="sheetFilenameText" class="text-xs sm:text-sm font-extrabold text-slate-900 break-all leading-snug">
+              Culling of Stray Dogs Tehsil Jhang-28.11.2026.pptx
+            </p>
+            <div class="flex flex-wrap items-center gap-2 mt-1">
+              <span id="sheetFileSizeBadge" class="inline-flex items-center px-2 py-0.5 rounded-md bg-white border border-emerald-200 text-[11px] font-extrabold text-emerald-800">0 MB</span>
+              <span id="sheetSlideCountBadge" class="inline-flex items-center px-2 py-0.5 rounded-md bg-white border border-slate-200 text-[11px] font-bold text-slate-600">2 Slides</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Embedded / Iframe Warning Banner (shown automatically when inside iframe/WebView) -->
+      <div id="iframeTipBanner" class="hidden mt-3 rounded-2xl bg-amber-50 border border-amber-300 p-3 flex items-start gap-2.5">
+        <svg class="w-5 h-5 text-amber-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+        </svg>
+        <p class="text-xs text-amber-900 leading-relaxed">
+          <strong>Mobile Preview / Embedded View Detected:</strong> If your browser blocks direct downloads here, tap <strong>"Share to WhatsApp / Apps / Files"</strong> (lets you Save to Files / Downloads directly), try <strong>"Alternative Save"</strong>, or use <strong>"Print / Save as PDF"</strong>.
+        </p>
+      </div>
+
+      <!-- Share Hint -->
+      <p id="sheetShareNote" class="text-xs text-slate-600 mt-3 leading-relaxed">
+        On mobile, <strong>Share to WhatsApp / Apps / Files</strong> lets you send the report directly to WhatsApp, Gmail, Google Drive, or tap <strong>Save to Files / Downloads</strong>.
+      </p>
+
+      <!-- SYNCHRONOUS USER-GESTURE ACTION BUTTONS -->
+      <div class="mt-4 flex flex-col gap-2.5">
+
+        <!-- 1. Primary Button 1: Native Web Share API (Synchronous) -->
+        <button id="btnSheetNativeShare" type="button" class="w-full inline-flex items-center justify-center gap-2.5 py-3.5 px-5 rounded-2xl bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 hover:from-emerald-500 hover:to-emerald-600 text-white font-extrabold text-sm shadow-lg shadow-emerald-600/30 active:scale-[0.98] transition">
+          <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/>
+          </svg>
+          <span>Share to WhatsApp / Apps / Files</span>
+        </button>
+
+        <!-- 2. Primary Button 2: Real Visible <a download> Anchor (Blob URL) -->
+        <a id="directDownloadLink" href="#" download="" rel="noopener" class="w-full inline-flex items-center justify-center gap-2.5 py-3.5 px-5 rounded-2xl bg-gradient-to-r from-amber-500 via-amber-600 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-white font-extrabold text-sm shadow-lg shadow-amber-600/25 active:scale-[0.98] transition text-center">
+          <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+          </svg>
+          <span>Save to Mobile Downloads</span>
+        </a>
+
+        <!-- 3. Fallback Button 3: Base64 Data-URL Download (For Mobile WebViews) -->
+        <a id="dataUrlDownloadLink" href="#" download="" rel="noopener" class="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 font-bold text-xs sm:text-sm active:scale-[0.98] transition text-center">
+          <svg class="w-4 h-4 shrink-0 text-slate-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"/>
+          </svg>
+          <span>Alternative Save (For Mobile WebViews)</span>
+        </a>
+
+        <!-- 4. PDF-Only Fallback Button 4: Print / Save as PDF -->
+        <button id="btnSheetPrintPdf" type="button" class="hidden w-full items-center justify-center gap-2 py-3 px-4 rounded-2xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 font-extrabold text-xs sm:text-sm active:scale-[0.98] transition">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/>
+          </svg>
+          <span>Print / Save as PDF (100% Mobile Fallback)</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Save & Roll Over Count Modal -->
+  <div id="rolloverModal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-3xl shadow-2xl border border-emerald-200 max-w-md w-full p-6">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/>
+            </svg>
+          </div>
+          <div>
+            <h3 class="text-lg font-extrabold text-slate-900">Save & Roll Over Count</h3>
+            <p class="text-xs text-slate-500">Update cumulative count for tomorrow's report</p>
+          </div>
+        </div>
+        <button id="btnCloseRolloverModal" type="button" class="p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="mt-4 bg-emerald-50/80 rounded-2xl p-4 border border-emerald-200 space-y-2 text-sm">
+        <div class="flex justify-between">
+          <span class="text-slate-600">Current Year Prior:</span>
+          <span id="modalCurrPrior" class="font-bold text-slate-900">7442</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-slate-600">Today's Counted Pictures:</span>
+          <span id="modalTodayCount" class="font-bold text-emerald-700">+ 0</span>
+        </div>
+        <div class="border-t border-emerald-200 pt-2 flex justify-between">
+          <span class="font-bold text-slate-800">New Current Year Total:</span>
+          <span id="modalNewCurrTotal" class="font-black text-emerald-800">7442</span>
+        </div>
+      </div>
+
+      <p class="text-xs text-slate-500 mt-3 leading-relaxed">
+        <strong>Save Settings Only</strong> saves all labels and current numbers. <strong>Roll Over & Save</strong> adds Today's count into the Current Year total and advances the date for tomorrow.
+      </p>
+
+      <div class="mt-5 flex flex-col sm:flex-row gap-2.5">
+        <button id="btnSaveOnly" type="button" class="flex-1 py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-sm transition">
+          Save Settings Only
+        </button>
+        <button id="btnRollOverConfirm" type="button" class="flex-1 py-2.5 px-4 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-sm shadow-md shadow-emerald-600/25 transition">
+          Roll Over & Save
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Clear All Photos Confirmation Modal -->
+  <div id="clearPhotosModal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-3xl shadow-2xl border border-slate-100 max-w-sm w-full p-6 text-center">
+      <div class="w-12 h-12 mx-auto mb-3 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+        </svg>
+      </div>
+      <h3 class="text-lg font-extrabold text-slate-900">Clear All Daily Photos?</h3>
+      <p class="text-sm text-slate-500 mt-1">All uploaded pictures will be removed and Today's auto-count will reset to 0.</p>
+      <div class="mt-5 flex gap-2.5">
+        <button id="btnCancelClearPhotos" type="button" class="flex-1 py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition">Cancel</button>
+        <button id="btnConfirmClearPhotos" type="button" class="flex-1 py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-sm shadow-md shadow-rose-600/25 transition">Clear All</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Glossy Government-Grade Emerald & Gold Top Header -->
+  <header class="sticky top-0 z-30 bg-gradient-to-r from-[#064e3b] via-[#047857] to-[#065f46] text-white shadow-lg shadow-emerald-950/20 border-b-2 border-amber-400/70">
+    <div class="max-w-[1680px] mx-auto px-3.5 sm:px-6 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-amber-300/25 to-white/10 backdrop-blur-md border border-amber-300/40 flex items-center justify-center shadow-inner shrink-0">
+          <svg class="w-6 h-6 text-amber-300" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-lg font-extrabold tracking-tight leading-tight truncate">
+            LG&CD District Jhang <span class="text-amber-300 font-bold">Daily Report</span>
+          </h1>
+          <p class="text-[11px] sm:text-xs text-emerald-100/90 font-medium truncate">
+            Auto-Count PPTX & PDF Generator • Mobile Save & Share
+          </p>
+        </div>
+      </div>
+
+      <!-- Live Status Pills -->
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <div class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full bg-white/15 border border-white/25 text-white text-xs font-extrabold backdrop-blur-md">
+          <span class="w-2 h-2 rounded-full bg-amber-300 animate-pulse"></span>
+          <span id="headerPhotoCount">0</span> Pics
+        </div>
+        <div class="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1 rounded-full bg-amber-400/20 border border-amber-300/40 text-amber-100 text-xs font-extrabold backdrop-blur-md">
+          <span id="headerSlideCount">2</span> Slides
+        </div>
+      </div>
+    </div>
+
+    <!-- Mobile Tab Switcher (Controls vs Live Preview) -->
+    <div class="lg:hidden px-3.5 pb-2.5">
+      <div class="grid grid-cols-2 gap-1.5 bg-emerald-950/40 p-1 rounded-2xl border border-white/15">
+        <button id="tabBtnControls" type="button" class="py-2 rounded-xl text-xs font-extrabold bg-white text-emerald-900 shadow-sm transition">
+          1. Upload & Setup
+        </button>
+        <button id="tabBtnPreview" type="button" class="py-2 rounded-xl text-xs font-extrabold text-emerald-100 hover:text-white transition">
+          2. Slide Preview (<span id="tabSlideBadge">2</span>)
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="max-w-[1680px] mx-auto px-3.5 sm:px-6 pt-4 sm:pt-5 pb-32 lg:pb-8 flex flex-col lg:flex-row gap-5 items-start">
+
+    <!-- LEFT SIDEBAR: Controls & Photo Upload -->
+    <aside id="controlsPanel" class="w-full lg:w-[440px] xl:w-[470px] shrink-0 space-y-4 sm:space-y-5">
+
+      <!-- 1. Daily Pictures Uploader -->
+      <section class="bg-white/95 backdrop-blur-md rounded-3xl border border-emerald-100 shadow-xl shadow-emerald-950/5 p-4 sm:p-5">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2.5">
+            <span class="w-9 h-9 rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-600 text-white flex items-center justify-center shadow-md shadow-emerald-600/25 shrink-0">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+              </svg>
+            </span>
+            <div>
+              <h2 class="text-sm font-extrabold text-slate-900">1. Upload Daily Pictures</h2>
+              <p class="text-[11px] text-slate-500">Auto-compressed for fast mobile sharing</p>
+            </div>
+          </div>
+          <span id="uploadedBadge" class="px-3 py-1 rounded-full bg-emerald-700 text-white text-xs font-extrabold shadow-sm">
+            0 Pictures
+          </span>
+        </div>
+
+        <!-- Mobile Gallery / Drag & Drop Zone -->
+        <div id="dropZone" class="relative group cursor-pointer rounded-2xl border-2 border-dashed border-emerald-300 bg-gradient-to-b from-emerald-50/90 to-teal-50/40 hover:from-emerald-100/80 hover:border-emerald-500 transition-all p-5 text-center">
+          <input id="photoInput" type="file" accept="image/*" multiple class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
+          <div class="w-12 h-12 mx-auto rounded-2xl bg-white shadow-sm border border-emerald-200 flex items-center justify-center text-emerald-700 group-hover:scale-105 transition">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+            </svg>
+          </div>
+          <p class="mt-2.5 text-sm font-extrabold text-slate-800">Tap to Select Daily Photos</p>
+          <p class="text-xs text-slate-500 mt-0.5">Select multiple photos from gallery • Auto-optimizes size</p>
+        </div>
+
+        <!-- Upload Compression Status -->
+        <div id="uploadOptimizeStatus" class="hidden mt-2.5 rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2 text-xs font-bold text-emerald-800 flex items-center gap-2">
+          <svg class="w-4 h-4 animate-spin text-emerald-600 shrink-0" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+          </svg>
+          <span id="uploadOptimizeText">Optimizing photos...</span>
+        </div>
+
+        <!-- Grid Layout & Image Fit Mode -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4">
+          <div>
+            <label for="gridLayoutSelect" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Photos Per Slide</label>
+            <select id="gridLayoutSelect" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-600">
+              <option value="4x2" selected>8 per slide (4×2 Default)</option>
+              <option value="3x2">6 per slide (3×2)</option>
+              <option value="2x2">4 per slide (2×2)</option>
+              <option value="5x2">10 per slide (5×2)</option>
+            </select>
+          </div>
+          <div>
+            <label for="fitModeSelect" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Image Fit Mode</label>
+            <select id="fitModeSelect" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-600">
+              <option value="contain" selected>Full Image / Preserve GPS</option>
+              <option value="cover">Fill Frame (Cover)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Photo Tray Helper Actions -->
+        <div id="photoActionsBar" class="hidden mt-3 flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100">
+          <button id="btnRemoveDuplicates" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold transition">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+            Remove Duplicates
+          </button>
+          <button id="btnClearAllPhotos" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+            Clear All
+          </button>
+        </div>
+
+        <!-- Uploaded Photo Tray -->
+        <div id="photoThumbList" class="mt-3 max-h-52 overflow-y-auto space-y-1.5 pr-1"></div>
+      </section>
+
+      <!-- 2. Slide 2 Daily Report Table Counts -->
+      <section class="bg-white/95 backdrop-blur-md rounded-3xl border border-emerald-100 shadow-xl shadow-emerald-950/5 p-4 sm:p-5">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2.5">
+            <span class="w-9 h-9 rounded-2xl bg-gradient-to-br from-emerald-700 to-green-800 text-white flex items-center justify-center shadow-md shadow-emerald-700/25 shrink-0">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+              </svg>
+            </span>
+            <div>
+              <h2 class="text-sm font-extrabold text-slate-900">2. Slide 2 Report Table</h2>
+              <p class="text-[11px] text-slate-500">Auto-updates Today & Grand Total</p>
+            </div>
+          </div>
+          <button id="btnOpenRollover" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-extrabold transition">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/></svg>
+            Save & Roll Over
+          </button>
+        </div>
+
+        <div class="space-y-3">
+          <!-- Period 1 -->
+          <div class="grid grid-cols-12 gap-2">
+            <div class="col-span-8">
+              <label for="prevYearLabelInput" class="block text-[11px] font-bold text-slate-500 mb-1">Previous Year Header</label>
+              <input id="prevYearLabelInput" type="text" value="01.01.2025 to 31.12.2025" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+            </div>
+            <div class="col-span-4">
+              <label for="prevYearValInput" class="block text-[11px] font-bold text-slate-500 mb-1">Count</label>
+              <input id="prevYearValInput" type="number" min="0" value="8342" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-extrabold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+            </div>
+          </div>
+
+          <!-- Period 2 -->
+          <div class="grid grid-cols-12 gap-2">
+            <div class="col-span-8">
+              <div class="flex items-center justify-between mb-1">
+                <label for="currYearLabelInput" class="block text-[11px] font-bold text-slate-500">Current Year Prior</label>
+                <button id="btnSyncPeriod2Label" type="button" class="text-[10px] font-extrabold text-emerald-700 hover:underline">Sync yesterday</button>
+              </div>
+              <input id="currYearLabelInput" type="text" value="" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+            </div>
+            <div class="col-span-4">
+              <label for="currYearValInput" class="block text-[11px] font-bold text-slate-500 mb-1">Count</label>
+              <input id="currYearValInput" type="number" min="0" value="7442" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-extrabold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+            </div>
+          </div>
+
+          <!-- Auto-Calculated Today & Grand Total Banner -->
+          <div class="rounded-2xl bg-gradient-to-r from-emerald-50 via-teal-50/70 to-amber-50/50 border border-emerald-200 p-3.5">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <span class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-800">Today (<span id="labelTodayDate">28.11.2026</span>)</span>
+                <div class="flex items-center gap-2 mt-1">
+                  <span id="autoTodayDisplay" class="text-2xl font-black text-emerald-700 leading-none">0</span>
+                  <span id="todayModeTag" class="px-2 py-0.5 rounded-full bg-emerald-200 text-emerald-900 text-[10px] font-extrabold">Auto-Counted</span>
+                </div>
+              </div>
+              <div class="text-right">
+                <span class="text-[11px] font-extrabold uppercase tracking-wider text-amber-800">Grand Total</span>
+                <div id="autoTotalDisplay" class="text-2xl font-black text-slate-900 leading-none mt-1">15784</div>
+              </div>
+            </div>
+
+            <!-- Optional Manual Override -->
+            <div class="mt-3 pt-2.5 border-t border-emerald-200/70 flex items-center justify-between gap-2">
+              <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                <input id="manualOverrideCheckbox" type="checkbox" class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 border-slate-300" />
+                <span class="text-xs font-semibold text-slate-700">Manual override Today's count</span>
+              </label>
+              <input id="manualTodayInput" type="number" min="0" value="0" disabled class="w-20 rounded-lg border border-slate-200 bg-white disabled:bg-slate-100 disabled:text-slate-400 px-2.5 py-1 text-xs font-extrabold text-slate-900 text-right focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. Cover Slide & Report Date -->
+      <section class="bg-white/95 backdrop-blur-md rounded-3xl border border-emerald-100 shadow-xl shadow-emerald-950/5 p-4 sm:p-5">
+        <div class="flex items-center gap-2.5 mb-3">
+          <span class="w-9 h-9 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-500 text-white flex items-center justify-center shadow-md shadow-amber-500/25 shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+            </svg>
+          </span>
+          <div>
+            <h2 class="text-sm font-extrabold text-slate-900">3. Cover Slide & Report Date</h2>
+            <p class="text-[11px] text-slate-500">Syncs Slide 1, Slide 2 & export filename</p>
+          </div>
+        </div>
+
+        <div class="space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="reportDateInput" class="block text-[11px] font-bold text-slate-500 mb-1">Report Date</label>
+              <input id="reportDateInput" type="date" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-extrabold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+            </div>
+            <div>
+              <label for="initiativeInput" class="block text-[11px] font-bold text-slate-500 mb-1">Top Center Header</label>
+              <input id="initiativeInput" type="text" value="CM INITIATIVE" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+            </div>
+          </div>
+
+          <div>
+            <label for="departmentInput" class="block text-[11px] font-bold text-slate-500 mb-1">Department Name</label>
+            <input id="departmentInput" type="text" value="LG&CD DEPARTMENT DISTRICT JHANG" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="reportTitleInput" class="block text-[11px] font-bold text-slate-500 mb-1">Main Title</label>
+              <input id="reportTitleInput" type="text" value="STRAY DOGS KILLING" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+            </div>
+            <div>
+              <label for="lgNameInput" class="block text-[11px] font-bold text-slate-500 mb-1">Name of LG (Slide 2)</label>
+              <input id="lgNameInput" type="text" value="Local Govt. Tehsil Jhang" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. Slide 1 Branding Assets (Persisted in localStorage) -->
+      <section class="bg-white/95 backdrop-blur-md rounded-3xl border border-emerald-100 shadow-xl shadow-emerald-950/5 p-4 sm:p-5">
+        <div class="flex items-center gap-2.5 mb-3">
+          <span class="w-9 h-9 rounded-2xl bg-gradient-to-br from-teal-600 to-emerald-700 text-white flex items-center justify-center shadow-md shadow-teal-600/25 shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5.121 17.804A13.937 13.937 0 0112 16c2.5 0 4.847.655 6.879 1.804M15 10a3 3 0 11-6 0 3 3 0 016 0zm6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+          </span>
+          <div>
+            <h2 class="text-sm font-extrabold text-slate-900">4. Slide 1 Portraits & Emblem</h2>
+            <p class="text-[11px] text-slate-500">Upload once — saved permanently on device</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2.5">
+          <!-- Left Portrait -->
+          <div class="rounded-2xl border border-emerald-100 bg-emerald-50/40 p-2.5 flex flex-col items-center text-center">
+            <div id="thumbLeftPortrait" class="w-14 h-14 rounded-full overflow-hidden bg-white border-2 border-emerald-300 shadow-sm flex items-center justify-center"></div>
+            <span class="text-[11px] font-bold text-slate-700 mt-1.5 leading-tight">Left Portrait</span>
+            <div class="mt-2 flex items-center gap-1 w-full">
+              <label class="flex-1 cursor-pointer py-1.5 px-2 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-[10px] font-extrabold transition">
+                Upload
+                <input id="inputLeftPortrait" type="file" accept="image/*" class="hidden" />
+              </label>
+              <button id="resetLeftPortrait" type="button" title="Reset" class="p-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-600 transition">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Center Punjab Emblem -->
+          <div class="rounded-2xl border border-emerald-100 bg-emerald-50/40 p-2.5 flex flex-col items-center text-center">
+            <div id="thumbCenterEmblem" class="w-14 h-14 rounded-xl overflow-hidden bg-white border border-emerald-300 shadow-sm flex items-center justify-center p-1"></div>
+            <span class="text-[11px] font-bold text-slate-700 mt-1.5 leading-tight">Punjab Emblem</span>
+            <div class="mt-2 flex items-center gap-1 w-full">
+              <label class="flex-1 cursor-pointer py-1.5 px-2 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-[10px] font-extrabold transition">
+                Upload
+                <input id="inputCenterEmblem" type="file" accept="image/*" class="hidden" />
+              </label>
+              <button id="resetCenterEmblem" type="button" title="Reset" class="p-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-600 transition">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Right Portrait -->
+          <div class="rounded-2xl border border-emerald-100 bg-emerald-50/40 p-2.5 flex flex-col items-center text-center">
+            <div id="thumbRightPortrait" class="w-14 h-14 rounded-full overflow-hidden bg-white border-2 border-emerald-300 shadow-sm flex items-center justify-center"></div>
+            <span class="text-[11px] font-bold text-slate-700 mt-1.5 leading-tight">Right Portrait</span>
+            <div class="mt-2 flex items-center gap-1 w-full">
+              <label class="flex-1 cursor-pointer py-1.5 px-2 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-[10px] font-extrabold transition">
+                Upload
+                <input id="inputRightPortrait" type="file" accept="image/*" class="hidden" />
+              </label>
+              <button id="resetRightPortrait" type="button" title="Reset" class="p-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-600 transition">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </aside>
+
+    <!-- RIGHT WORKSPACE: Desktop Export/Share Bar + Live 16:9 Slide Preview -->
+    <section id="previewPanel" class="hidden lg:block flex-1 min-w-0 w-full space-y-5 lg:sticky lg:top-[76px]">
+
+      <!-- Desktop Main Toolbar: Export PPTX, Export PDF, Share PPTX, Share PDF -->
+      <div class="hidden lg:block bg-white/95 backdrop-blur-md rounded-3xl border border-emerald-100 shadow-xl shadow-emerald-950/5 p-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-700">Ready to Export & Share</span>
+              <span id="workspaceSlideSummary" class="px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold">2 + 0 photo slides</span>
+            </div>
+            <p id="exportFilenamePreview" class="text-sm font-extrabold text-slate-800 mt-0.5 truncate">
+              Culling of Stray Dogs Tehsil Jhang-28.11.2026.pptx
+            </p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 xl:grid-cols-4 gap-2.5">
+          <button type="button" data-action="export-pptx" class="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-extrabold text-xs sm:text-sm shadow-md shadow-emerald-600/25 transition">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+            Export PPTX
+          </button>
+
+          <button type="button" data-action="export-pdf" class="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-white font-extrabold text-xs sm:text-sm shadow-md shadow-amber-600/25 transition">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+            Export PDF
+          </button>
+
+          <button type="button" data-action="share-pptx" class="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-300 font-extrabold text-xs sm:text-sm transition">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/></svg>
+            Share PPTX
+          </button>
+
+          <button type="button" data-action="share-pdf" class="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-indigo-50 hover:bg-indigo-100 text-indigo-900 border border-indigo-200 font-extrabold text-xs sm:text-sm transition">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/></svg>
+            Share PDF
+          </button>
+        </div>
+      </div>
+
+      <!-- Live 16:9 Slide Preview Card -->
+      <div class="bg-white/95 backdrop-blur-md rounded-3xl border border-emerald-100 shadow-xl shadow-emerald-950/5 p-4 sm:p-5">
+        <div class="flex items-center justify-between gap-3 mb-3">
+          <div class="flex items-center gap-2 min-w-0">
+            <span id="currentSlideBadge" class="px-3 py-1 rounded-xl bg-emerald-800 text-white text-xs font-extrabold shrink-0">Slide 1 of 2</span>
+            <span id="currentSlideLabel" class="text-xs sm:text-sm font-bold text-slate-600 truncate">Title Slide</span>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button id="btnPrevSlide" type="button" class="p-2.5 rounded-xl bg-slate-100 hover:bg-emerald-100 hover:text-emerald-800 disabled:opacity-40 disabled:cursor-not-allowed text-slate-700 transition" aria-label="Previous Slide">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+            </button>
+            <button id="btnNextSlide" type="button" class="p-2.5 rounded-xl bg-slate-100 hover:bg-emerald-100 hover:text-emerald-800 disabled:opacity-40 disabled:cursor-not-allowed text-slate-700 transition" aria-label="Next Slide">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Scaled 16:9 Stage -->
+        <div id="previewStageOuter" class="relative w-full aspect-video rounded-2xl overflow-hidden bg-white shadow-inner ring-1 ring-emerald-900/15">
+          <div id="previewStageInner" class="slide-canvas-root bg-white overflow-hidden"></div>
+        </div>
+
+        <!-- Clickable Slide Thumbnail Strip -->
+        <div class="mt-4">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Presentation Slides</span>
+            <span class="text-[11px] text-slate-400">Tap any slide to preview</span>
+          </div>
+          <div id="slideThumbStrip" class="flex gap-2.5 overflow-x-auto pb-2 pt-0.5"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Sticky Mobile Bottom Action Bar: Export PPTX, Export PDF, Share PPTX, Share PDF -->
+  <div class="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-xl border-t border-emerald-200 shadow-[0_-8px_28px_rgba(6,78,59,0.14)] px-2.5 pt-2 pb-safe">
+    <div class="grid grid-cols-4 gap-1.5 max-w-xl mx-auto">
+      <button type="button" data-action="export-pptx" class="flex flex-col items-center justify-center gap-0.5 py-2 px-1 rounded-xl bg-gradient-to-br from-emerald-600 to-teal-700 text-white font-extrabold text-[10px] sm:text-xs shadow-md active:scale-95 transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+        <span>Export PPTX</span>
+      </button>
+
+      <button type="button" data-action="export-pdf" class="flex flex-col items-center justify-center gap-0.5 py-2 px-1 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 text-white font-extrabold text-[10px] sm:text-xs shadow-md active:scale-95 transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+        <span>Export PDF</span>
+      </button>
+
+      <button type="button" data-action="share-pptx" class="flex flex-col items-center justify-center gap-0.5 py-2 px-1 rounded-xl bg-emerald-50 text-emerald-900 border border-emerald-300 font-extrabold text-[10px] sm:text-xs active:scale-95 transition">
+        <svg class="w-4 h-4 text-emerald-700" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/></svg>
+        <span>Share PPTX</span>
+      </button>
+
+      <button type="button" data-action="share-pdf" class="flex flex-col items-center justify-center gap-0.5 py-2 px-1 rounded-xl bg-indigo-50 text-indigo-900 border border-indigo-200 font-extrabold text-[10px] sm:text-xs active:scale-95 transition">
+        <svg class="w-4 h-4 text-indigo-700" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/></svg>
+        <span>Share PDF</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Dedicated Hidden Print Container for 100% Working "Print / Save as PDF" -->
+  <div id="printSlidesContainer" aria-hidden="true"></div>
+
+  <script>
+    /**
+     * ============================================================================
+     * LG&CD DEPARTMENT DISTRICT JHANG — DAILY REPORT PRESENTATION GENERATOR
+     * Bulletproof Mobile Save + Synchronous Web Share API + Data-URL + Print PDF
+     * ============================================================================
+     */
+
+    // ----------------------------------------------------------------------------
+    // 1. DEFAULT OFFICIAL GOVERNMENT SVG ASSETS
+    // ----------------------------------------------------------------------------
+    const DEFAULT_PUNJAB_EMBLEM_SVG = `
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 280" width="320" height="280">
+        <circle cx="160" cy="118" r="96" fill="#ffffff" stroke="#047857" stroke-width="9"/>
+        <path d="M168 38 A26 26 0 1 1 138 78 A21 21 0 1 0 168 38 Z" fill="#047857"/>
+        <polygon points="146,35 149,44 158,44 151,49 154,58 146,53 138,58 141,49 134,44 143,44" fill="#047857"/>
+        <g fill="none" stroke="#047857" stroke-width="6.5" stroke-linecap="round">
+          <path d="M74 110 Q96 98 118 110 T160 110 T202 110 T246 110"/>
+          <path d="M70 126 Q94 114 118 126 T160 126 T202 126 T250 126"/>
+          <path d="M72 142 Q95 130 118 142 T160 142 T202 142 T248 142"/>
+          <path d="M79 158 Q100 146 121 158 T160 158 T199 158 T241 158"/>
+          <path d="M92 174 Q110 163 128 174 T160 174 T192 174 T228 174"/>
+        </g>
+        <text x="160" y="201" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" font-weight="800" fill="#047857">GOVT. OF PUNJAB</text>
+        <g fill="none" stroke="#047857" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M158 242 C100 242 42 200 32 126"/>
+          <ellipse cx="46" cy="144" rx="12" ry="5" transform="rotate(-55 46 144)" fill="#d1fae5"/>
+          <ellipse cx="55" cy="170" rx="13" ry="5.5" transform="rotate(-45 55 170)" fill="#d1fae5"/>
+          <ellipse cx="70" cy="194" rx="14" ry="5.5" transform="rotate(-35 70 194)" fill="#d1fae5"/>
+          <ellipse cx="92" cy="215" rx="14" ry="5.5" transform="rotate(-22 92 215)" fill="#d1fae5"/>
+          <ellipse cx="118" cy="230" rx="13" ry="5.5" transform="rotate(-10 118 230)" fill="#d1fae5"/>
+          <path d="M162 242 C220 242 278 200 288 126"/>
+          <ellipse cx="274" cy="144" rx="12" ry="5" transform="rotate(55 274 144)" fill="#d1fae5"/>
+          <ellipse cx="265" cy="170" rx="13" ry="5.5" transform="rotate(45 265 170)" fill="#d1fae5"/>
+          <ellipse cx="250" cy="194" rx="14" ry="5.5" transform="rotate(35 250 194)" fill="#d1fae5"/>
+          <ellipse cx="228" cy="215" rx="14" ry="5.5" transform="rotate(22 228 215)" fill="#d1fae5"/>
+          <ellipse cx="202" cy="230" rx="13" ry="5.5" transform="rotate(10 202 230)" fill="#d1fae5"/>
+          <path d="M126 254 Q160 232 194 254" stroke-width="5"/>
+          <path d="M138 240 L182 256 M182 240 L138 256" stroke-width="4"/>
+        </g>
+      </svg>
+    `.trim();
+
+    function createPortraitPlaceholderSvg(label) {
+      return `
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+          <defs>
+            <linearGradient id="pGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#ecfdf5"/>
+              <stop offset="100%" stop-color="#a7f3d0"/>
+            </linearGradient>
+          </defs>
+          <circle cx="100" cy="100" r="100" fill="url(#pGrad)"/>
+          <circle cx="100" cy="76" r="34" fill="#34d399"/>
+          <path d="M38 176 C48 132 152 132 162 176 Z" fill="#10b981"/>
+          <text x="100" y="186" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" font-weight="700" fill="#064e3b">${label}</text>
+        </svg>
+      `.trim();
+    }
+
+    function svgToDataUrl(svgStr) {
+      return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgStr);
+    }
+
+    // ----------------------------------------------------------------------------
+    // 2. APPLICATION STATE & CONSTANTS
+    // ----------------------------------------------------------------------------
+    const CONFIG_STORAGE_KEY = 'lgcd_jhang_report_config_v3';
+    const BRANDING_STORAGE_KEY = 'lgcd_jhang_branding_v3';
+
+    const PPTX_MIME = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
+    const PDF_MIME = 'application/pdf';
+
+    const GRID_SPECS = {
+      '4x2': { cols: 4, rows: 2, perSlide: 8 },
+      '3x2': { cols: 3, rows: 2, perSlide: 6 },
+      '2x2': { cols: 2, rows: 2, perSlide: 4 },
+      '5x2': { cols: 5, rows: 2, perSlide: 10 },
+    };
+
+    function getTodayIsoDate() {
+      const now = new Date();
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    }
+
+    function formatIsoToDotDate(isoStr) {
+      if (!isoStr || !isoStr.includes('-')) return '28.11.2026';
+      const [y, m, d] = isoStr.split('-');
+      return `${d}.${m}.${y}`;
+    }
+
+    function computeYesterdayPeriodLabel(isoStr) {
+      if (!isoStr || !isoStr.includes('-')) return '01.01.2026 to 27.11.2026';
+      const [y, m, d] = isoStr.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      dt.setDate(dt.getDate() - 1);
+      const py = dt.getFullYear();
+      const pm = String(dt.getMonth() + 1).padStart(2, '0');
+      const pd = String(dt.getDate()).padStart(2, '0');
+      return `01.01.${py} to ${pd}.${pm}.${py}`;
+    }
+
+    const defaultIsoDate = getTodayIsoDate();
+
+    const state = {
+      initiativeHeader: 'CM INITIATIVE',
+      departmentName: 'LG&CD DEPARTMENT DISTRICT JHANG',
+      reportTitle: 'STRAY DOGS KILLING',
+      lgName: 'Local Govt. Tehsil Jhang',
+      reportDateIso: defaultIsoDate,
+      prevYearLabel: '01.01.2025 to 31.12.2025',
+      prevYearVal: 8342,
+      currYearLabel: computeYesterdayPeriodLabel(defaultIsoDate),
+      currYearLabelAuto: true,
+      currYearVal: 7442,
+      manualOverride: false,
+      manualTodayVal: 0,
+      gridLayout: '4x2',
+      fitMode: 'contain',
+      branding: {
+        leftPortrait: null,
+        centerEmblem: null,
+        rightPortrait: null,
+      },
+      // Optimized photo objects: { id, name, originalSize, optimizedSize, dataUrl, width, height }
+      photos: [],
+      currentSlideIndex: 0,
+      mobileTab: 'controls',
+    };
+
+    // Prepared export payload stored in memory for 100% synchronous user-gesture Save & Share
+    let readyExport = null; // { blob, file, filename, mimeType, objectUrl, base64DataUrl, typeKey, slideCount }
+    let activeObjectUrlTimer = null;
+
+    // ----------------------------------------------------------------------------
+    // 3. COMPUTED HELPERS & UTILITIES
+    // ----------------------------------------------------------------------------
+    function getTodayCount() {
+      return state.manualOverride ? Math.max(0, Number(state.manualTodayVal) || 0) : state.photos.length;
+    }
+
+    function getGrandTotal() {
+      return Math.max(0, Number(state.prevYearVal) || 0)
+        + Math.max(0, Number(state.currYearVal) || 0)
+        + getTodayCount();
+    }
+
+    function getPhotoSlidesCount() {
+      if (state.photos.length === 0) return 0;
+      const spec = GRID_SPECS[state.gridLayout] || GRID_SPECS['4x2'];
+      return Math.ceil(state.photos.length / spec.perSlide);
+    }
+
+    function getTotalSlidesCount() {
+      return 2 + getPhotoSlidesCount();
+    }
+
+    function getExportBaseFilename() {
+      return `Culling of Stray Dogs Tehsil Jhang-${formatIsoToDotDate(state.reportDateIso)}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function formatBytes(bytes) {
+      if (!bytes || bytes < 1024) return `${bytes || 0} B`;
+      if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+      return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+    }
+
+    function isRunningInIframe() {
+      try {
+        return window.self !== window.top;
+      } catch (_) {
+        return true;
+      }
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      const styles = {
+        success: 'bg-emerald-700 text-white border-emerald-500',
+        info: 'bg-indigo-700 text-white border-indigo-500',
+        warning: 'bg-amber-600 text-white border-amber-400',
+        error: 'bg-rose-600 text-white border-rose-400',
+      };
+      toast.className = `pointer-events-auto flex items-center gap-2 px-4 py-3 rounded-2xl border shadow-xl text-xs sm:text-sm font-bold transition-all duration-300 translate-y-2 opacity-0 ${styles[type] || styles.info}`;
+      toast.innerHTML = `<span class="flex-1">${escapeHtml(message)}</span>`;
+      container.appendChild(toast);
+      requestAnimationFrame(() => toast.classList.remove('translate-y-2', 'opacity-0'));
+      setTimeout(() => {
+        toast.classList.add('translate-y-2', 'opacity-0');
+        setTimeout(() => toast.remove(), 300);
+      }, 3600);
+    }
+
+    // ----------------------------------------------------------------------------
+    // 4. LOCALSTORAGE PERSISTENCE
+    // ----------------------------------------------------------------------------
+    function loadSavedState() {
+      try {
+        const raw = localStorage.getItem(CONFIG_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed.initiativeHeader !== undefined) state.initiativeHeader = parsed.initiativeHeader;
+          if (parsed.departmentName !== undefined) state.departmentName = parsed.departmentName;
+          if (parsed.reportTitle !== undefined) state.reportTitle = parsed.reportTitle;
+          if (parsed.lgName !== undefined) state.lgName = parsed.lgName;
+          if (parsed.prevYearLabel !== undefined) state.prevYearLabel = parsed.prevYearLabel;
+          if (parsed.prevYearVal !== undefined) state.prevYearVal = Number(parsed.prevYearVal) || 0;
+          if (parsed.currYearVal !== undefined) state.currYearVal = Number(parsed.currYearVal) || 0;
+          if (parsed.gridLayout && GRID_SPECS[parsed.gridLayout]) state.gridLayout = parsed.gridLayout;
+          if (parsed.fitMode === 'contain' || parsed.fitMode === 'cover') state.fitMode = parsed.fitMode;
+        }
+      } catch (err) {
+        console.warn('Config load warning:', err);
+      }
+
+      try {
+        const rawBrand = localStorage.getItem(BRANDING_STORAGE_KEY);
+        if (rawBrand) {
+          const b = JSON.parse(rawBrand);
+          state.branding.leftPortrait = b.leftPortrait || null;
+          state.branding.centerEmblem = b.centerEmblem || null;
+          state.branding.rightPortrait = b.rightPortrait || null;
+        }
+      } catch (err) {
+        console.warn('Branding load warning:', err);
+      }
+    }
+
+    function saveConfigToStorage() {
+      try {
+        localStorage.setItem(CONFIG_STORAGE_KEY, JSON.stringify({
+          initiativeHeader: state.initiativeHeader,
+          departmentName: state.departmentName,
+          reportTitle: state.reportTitle,
+          lgName: state.lgName,
+          prevYearLabel: state.prevYearLabel,
+          prevYearVal: state.prevYearVal,
+          currYearVal: state.currYearVal,
+          gridLayout: state.gridLayout,
+          fitMode: state.fitMode,
+        }));
+        return true;
+      } catch (err) {
+        console.error('Config save error:', err);
+        showToast('Could not save settings to device storage.', 'error');
+        return false;
+      }
+    }
+
+    function saveBrandingToStorage() {
+      try {
+        localStorage.setItem(BRANDING_STORAGE_KEY, JSON.stringify(state.branding));
+      } catch (err) {
+        console.warn('Branding storage quota warning:', err);
+        showToast('Image applied for this session, but too large for permanent storage.', 'warning');
+      }
+    }
+
+    // ----------------------------------------------------------------------------
+    // 5. SMART MOBILE IMAGE OPTIMIZATION & CANVAS HELPERS
+    // ----------------------------------------------------------------------------
+    function readBlobAsDataUrl(blob) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error('Failed to read blob'));
+        reader.readAsDataURL(blob);
+      });
+    }
+
+    function loadImageElement(src) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => resolve(img);
+        img.onerror = (e) => reject(e);
+        img.src = src;
+      });
+    }
+
+    /**
+     * Smart Mobile Image Compression on Upload:
+     * Resizes to max 1280px on longest side & compresses to JPEG 0.82.
+     * Keeps GPS Map Camera stamps razor-sharp while shrinking 80MB+ mobile batches to ~3-6MB.
+     */
+    async function optimizeUploadedDailyPhoto(file) {
+      const tempUrl = URL.createObjectURL(file);
+      try {
+        const img = await loadImageElement(tempUrl);
+        const origW = img.naturalWidth || 1280;
+        const origH = img.naturalHeight || 960;
+        const maxSide = 1280;
+        const scale = Math.min(1, maxSide / Math.max(origW, origH));
+        const targetW = Math.max(1, Math.round(origW * scale));
+        const targetH = Math.max(1, Math.round(origH * scale));
+
+        const canvas = document.createElement('canvas');
+        canvas.width = targetW;
+        canvas.height = targetH;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, targetW, targetH);
+        ctx.drawImage(img, 0, 0, targetW, targetH);
+
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+        const approxBytes = Math.round((dataUrl.length * 3) / 4);
+
+        return {
+          id: `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
+          name: file.name,
+          originalSize: file.size,
+          optimizedSize: approxBytes,
+          dataUrl,
+          width: targetW,
+          height: targetH,
+        };
+      } finally {
+        URL.revokeObjectURL(tempUrl);
+      }
+    }
+
+    async function compressBrandingImage(file, maxDim = 500) {
+      const tempUrl = URL.createObjectURL(file);
+      try {
+        const img = await loadImageElement(tempUrl);
+        const scale = Math.min(1, maxDim / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+        const w = Math.max(1, Math.round(img.naturalWidth * scale));
+        const h = Math.max(1, Math.round(img.naturalHeight * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        const keepPng = file.type === 'image/png' || file.type === 'image/webp';
+        return canvas.toDataURL(keepPng ? 'image/png' : 'image/jpeg', 0.9);
+      } finally {
+        URL.revokeObjectURL(tempUrl);
+      }
+    }
+
+    // Circular-cropped portrait with alpha transparency, white border, and soft drop shadow
+    async function renderCircularPortraitPng(src, size = 420) {
+      const img = await loadImageElement(src);
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+
+      const pad = 16;
+      const r = (size - pad * 2) / 2;
+      const cx = size / 2;
+      const cy = size / 2;
+
+      ctx.save();
+      ctx.shadowColor = 'rgba(15, 23, 42, 0.25)';
+      ctx.shadowBlur = 14;
+      ctx.shadowOffsetY = 5;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.restore();
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, r - 2, 0, Math.PI * 2);
+      ctx.closePath();
+      ctx.clip();
+
+      const iw = img.naturalWidth || img.width || size;
+      const ih = img.naturalHeight || img.height || size;
+      const scale = Math.max((r * 2) / iw, (r * 2) / ih);
+      const dw = iw * scale;
+      const dh = ih * scale;
+      ctx.drawImage(img, cx - dw / 2, cy - dh / 2, dw, dh);
+      ctx.restore();
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, r - 1, 0, Math.PI * 2);
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+
+      return canvas.toDataURL('image/png');
+    }
+
+    async function renderEmblemToPng(src, maxW = 480, maxH = 420) {
+      const img = await loadImageElement(src);
+      const iw = img.naturalWidth || 320;
+      const ih = img.naturalHeight || 280;
+      const scale = Math.min(maxW / iw, maxH / ih);
+      const w = Math.max(1, Math.round(iw * scale));
+      const h = Math.max(1, Math.round(ih * scale));
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+      return { dataUrl: canvas.toDataURL('image/png'), width: w, height: h };
+    }
+
+    // If fitMode is 'cover', crop cleanly to cellAspect; if 'contain', reuse already-optimized photo
+    async function preparePhotoForCell(photo, fitMode, cellAspect) {
+      if (fitMode !== 'cover') {
+        return { dataUrl: photo.dataUrl, w: photo.width, h: photo.height };
+      }
+      const img = await loadImageElement(photo.dataUrl);
+      const iw = img.naturalWidth || photo.width;
+      const ih = img.naturalHeight || photo.height;
+      let sx = 0, sy = 0, sw = iw, sh = ih;
+      const imgAspect = iw / ih;
+      if (imgAspect > cellAspect) {
+        sw = ih * cellAspect;
+        sx = (iw - sw) / 2;
+      } else {
+        sh = iw / cellAspect;
+        sy = (ih - sh) / 2;
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(sw));
+      canvas.height = Math.max(1, Math.round(sh));
+      canvas.getContext('2d').drawImage(img, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+      return { dataUrl: canvas.toDataURL('image/jpeg', 0.82), w: canvas.width, h: canvas.height };
+    }
+
+    // ----------------------------------------------------------------------------
+    // 6. BULLETPROOF TWO-STEP SYNCHRONOUS "SAVE & SHARE READY" ENGINE
+    // ----------------------------------------------------------------------------
+    async function prepareAndOpenSaveShareSheet(rawBlob, filename, mimeType, intent = 'export') {
+      const typeKey = filename.toLowerCase().endsWith('.pdf') ? 'pdf' : 'pptx';
+      const typedBlob = new Blob([rawBlob], { type: mimeType });
+
+      // Revoke previous object URL cleanly
+      if (activeObjectUrlTimer) {
+        clearTimeout(activeObjectUrlTimer);
+        activeObjectUrlTimer = null;
+      }
+      if (readyExport && readyExport.objectUrl) {
+        try { URL.revokeObjectURL(readyExport.objectUrl); } catch (_) {}
+      }
+
+      const objectUrl = URL.createObjectURL(typedBlob);
+      const fileObj = new File([typedBlob], filename, { type: mimeType, lastModified: Date.now() });
+
+      // Pre-compute Base64 DataURL so "Alternative Save (For Mobile WebViews)" is 100% synchronous
+      let base64DataUrl = '';
+      try {
+        base64DataUrl = await readBlobAsDataUrl(typedBlob);
+      } catch (err) {
+        console.warn('Base64 DataURL conversion warning:', err);
+      }
+
+      // Keep Object URL alive for 10 minutes so mobile download managers never fail mid-download
+      activeObjectUrlTimer = setTimeout(() => {
+        if (readyExport && readyExport.objectUrl === objectUrl) {
+          try { URL.revokeObjectURL(objectUrl); } catch (_) {}
+          readyExport.objectUrl = null;
+        }
+      }, 10 * 60 * 1000);
+
+      readyExport = {
+        blob: typedBlob,
+        file: fileObj,
+        filename,
+        mimeType,
+        objectUrl,
+        base64DataUrl,
+        typeKey,
+        slideCount: getTotalSlidesCount(),
+      };
+
+      // Populate the Save & Share Ready Bottom Sheet
+      const sheet = document.getElementById('saveShareSheet');
+      const badge = document.getElementById('sheetFileTypeBadge');
+      const heading = document.getElementById('sheetHeading');
+      const readyBadge = document.getElementById('sheetReadyBadge');
+      const nameEl = document.getElementById('sheetFilenameText');
+      const sizeEl = document.getElementById('sheetFileSizeBadge');
+      const slidesEl = document.getElementById('sheetSlideCountBadge');
+      const directLink = document.getElementById('directDownloadLink');
+      const dataUrlLink = document.getElementById('dataUrlDownloadLink');
+      const printBtn = document.getElementById('btnSheetPrintPdf');
+      const shareBtn = document.getElementById('btnSheetNativeShare');
+      const iframeBanner = document.getElementById('iframeTipBanner');
+
+      badge.textContent = typeKey.toUpperCase();
+      badge.className = typeKey === 'pdf'
+        ? 'w-12 h-12 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 text-white font-black text-xs flex items-center justify-center shrink-0 shadow-md'
+        : 'w-12 h-12 rounded-xl bg-gradient-to-br from-emerald-600 to-teal-700 text-white font-black text-xs flex items-center justify-center shrink-0 shadow-md';
+
+      heading.textContent = intent === 'share'
+        ? `Tap Below to Share ${typeKey.toUpperCase()}`
+        : `Your ${typeKey.toUpperCase()} Report is Ready`;
+
+      readyBadge.textContent = intent === 'share'
+        ? 'Ready to Share • Tap Button Below'
+        : 'File Ready • Save or Share Below';
+
+      nameEl.textContent = filename;
+      sizeEl.textContent = formatBytes(typedBlob.size);
+      slidesEl.textContent = `${readyExport.slideCount} Slides`;
+
+      // Wire genuine visible <a download> links synchronously
+      directLink.href = objectUrl;
+      directLink.setAttribute('download', filename);
+
+      if (base64DataUrl) {
+        dataUrlLink.href = base64DataUrl;
+        dataUrlLink.setAttribute('download', filename);
+        dataUrlLink.classList.remove('hidden');
+        dataUrlLink.classList.add('inline-flex');
+      } else {
+        dataUrlLink.classList.add('hidden');
+        dataUrlLink.classList.remove('inline-flex');
+      }
+
+      // Show Print / Save as PDF fallback button for PDF exports
+      if (typeKey === 'pdf') {
+        printBtn.classList.remove('hidden');
+        printBtn.classList.add('inline-flex');
+      } else {
+        printBtn.classList.add('hidden');
+        printBtn.classList.remove('inline-flex');
+      }
+
+      // Highlight Share button visually when user clicked "Share PPTX / Share PDF"
+      if (intent === 'share') {
+        shareBtn.classList.add('ring-4', 'ring-emerald-300');
+      } else {
+        shareBtn.classList.remove('ring-4', 'ring-emerald-300');
+      }
+
+      // Show helpful iframe tip banner if inside an embedded container
+      if (isRunningInIframe()) {
+        iframeBanner.classList.remove('hidden');
+      } else {
+        iframeBanner.classList.add('hidden');
+      }
+
+      // Open the bottom sheet immediately
+      sheet.classList.remove('hidden');
+      sheet.classList.add('flex');
+    }
+
+    function closeSaveShareSheet() {
+      const sheet = document.getElementById('saveShareSheet');
+      sheet.classList.add('hidden');
+      sheet.classList.remove('flex');
+    }
+
+    /**
+     * Primary Action 1: Synchronous Web Share API call inside user's tap event.
+     * Supports WhatsApp, Gmail, Google Drive, Android Files / iOS Save to Files.
+     */
+    function handleSynchronousNativeShare() {
+      if (!readyExport) return;
+      const { file, filename } = readyExport;
+      const dotDate = formatIsoToDotDate(state.reportDateIso);
+      const shareData = {
+        files: [file],
+        title: filename,
+        text: `Daily Report - LG&CD District Jhang (${dotDate})`,
+      };
+
+      let canShareFiles = false;
+      try {
+        canShareFiles = Boolean(navigator.share && navigator.canShare && navigator.canShare({ files: [file] }));
+      } catch (_) {
+        canShareFiles = false;
+      }
+
+      if (!canShareFiles) {
+        showToast('Direct file sharing is not supported on this browser. Please tap "Save to Mobile Downloads" below.', 'warning');
+        const dlBtn = document.getElementById('directDownloadLink');
+        dlBtn.classList.add('ring-4', 'ring-amber-300');
+        setTimeout(() => dlBtn.classList.remove('ring-4', 'ring-amber-300'), 2200);
+        return;
+      }
+
+      // Called SYNCHRONOUSLY inside click handler to preserve fresh mobile user gesture!
+      navigator.share(shareData)
+        .then(() => {
+          showToast('Shared successfully!', 'success');
+        })
+        .catch((err) => {
+          if (err && err.name === 'AbortError') return; // user closed share sheet
+          console.warn('Web Share error:', err);
+          showToast('Share sheet could not open here. Try "Save to Mobile Downloads" or "Alternative Save".', 'warning');
+        });
+    }
+
+    /**
+     * Fallback Action 4 (PDF Only): Builds dedicated 16:9 print DOM and triggers window.print()
+     */
+    function handlePrintSaveAsPdf() {
+      const container = document.getElementById('printSlidesContainer');
+      const dotDate = formatIsoToDotDate(state.reportDateIso);
+      const todayCount = getTodayCount();
+      const totalCount = getGrandTotal();
+      const spec = GRID_SPECS[state.gridLayout] || GRID_SPECS['4x2'];
+      const photoSlides = getPhotoSlidesCount();
+      const fitStyle = state.fitMode === 'cover'
+        ? 'width:100%;height:100%;object-fit:cover;'
+        : 'max-width:100%;max-height:100%;object-fit:contain;';
+
+      let pagesHtml = '';
+
+      // Print Slide 1 (10in x 5.625in native print layout)
+      pagesHtml += `
+        <div class="print-slide-page" style="display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:0.28in 0.45in;font-family:Inter,Arial,sans-serif;background:#fff;">
+          <div style="position:absolute;top:0;left:0;right:0;height:0.08in;background:#047857;"></div>
+          <div style="position:absolute;bottom:0;left:0;right:0;height:0.06in;background:#047857;"></div>
+
+          <div style="width:100%;display:flex;align-items:flex-start;justify-content:space-between;padding-top:0.08in;">
+            <div style="width:1.42in;height:1.42in;border-radius:9999px;overflow:hidden;border:4px solid #fff;box-shadow:0 6px 16px rgba(15,23,42,0.22);flex-shrink:0;">
+              <img src="${getLeftPortraitSrc()}" style="width:100%;height:100%;object-fit:cover;" />
+            </div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;text-align:center;padding:0.1in 0.25in 0;">
+              <div style="font-size:28pt;font-weight:900;color:#047857;letter-spacing:0.5pt;line-height:1.1;">${escapeHtml(state.initiativeHeader.toUpperCase())}</div>
+              <div style="margin-top:0.12in;width:1.55in;height:1.38in;display:flex;align-items:center;justify-content:center;">
+                <img src="${getCenterEmblemSrc()}" style="max-width:100%;max-height:100%;object-fit:contain;" />
+              </div>
+            </div>
+            <div style="width:1.42in;height:1.42in;border-radius:9999px;overflow:hidden;border:4px solid #fff;box-shadow:0 6px 16px rgba(15,23,42,0.22);flex-shrink:0;">
+              <img src="${getRightPortraitSrc()}" style="width:100%;height:100%;object-fit:cover;" />
+            </div>
+          </div>
+
+          <div style="text-align:center;width:100%;">
+            <div style="font-size:24pt;font-weight:800;color:#065f46;line-height:1.2;">${escapeHtml(state.departmentName.toUpperCase())}</div>
+            <div style="font-size:35pt;font-weight:900;color:#0f172a;line-height:1.15;margin-top:0.06in;">${escapeHtml(state.reportTitle.toUpperCase())}</div>
+          </div>
+
+          <div style="width:74%;height:0.15in;border-radius:9999px;background:#475569;box-shadow:0 6px 14px rgba(15,23,42,0.3);"></div>
+
+          <div style="font-size:30pt;font-weight:900;color:#0f172a;padding-bottom:0.1in;">${escapeHtml(dotDate)}</div>
+        </div>
+      `;
+
+      // Print Slide 2 (Daily Report Summary Table)
+      pagesHtml += `
+        <div class="print-slide-page" style="display:flex;flex-direction:column;padding:0.42in 0.45in;font-family:Inter,Arial,sans-serif;background:#fff;">
+          <div style="position:absolute;top:0;left:0;right:0;height:0.08in;background:#047857;"></div>
+          <div style="position:absolute;bottom:0;left:0;right:0;height:0.06in;background:#047857;"></div>
+
+          <div style="text-align:center;margin-bottom:0.45in;">
+            <div style="font-size:36pt;font-weight:900;color:#064e3b;line-height:1;">Daily Report</div>
+            <div style="width:1.25in;height:0.06in;background:#059669;border-radius:9999px;margin:0.14in auto 0;"></div>
+            <div style="font-size:13pt;font-weight:700;color:#64748b;margin-top:0.1in;text-transform:uppercase;">${escapeHtml(state.departmentName)} — ${escapeHtml(state.reportTitle)}</div>
+          </div>
+
+          <div style="flex:1;display:flex;align-items:center;">
+            <table style="width:100%;border-collapse:collapse;border:2px solid #065f46;">
+              <thead>
+                <tr style="background:#065f46;color:#fff;">
+                  <th style="width:24%;padding:0.24in 0.14in;font-size:16pt;font-weight:800;border:1.5px solid #047857;text-align:center;">Name of LG</th>
+                  <th style="width:21%;padding:0.24in 0.14in;font-size:15pt;font-weight:800;border:1.5px solid #047857;text-align:center;">${escapeHtml(state.prevYearLabel)}</th>
+                  <th style="width:21%;padding:0.24in 0.14in;font-size:15pt;font-weight:800;border:1.5px solid #047857;text-align:center;">${escapeHtml(state.currYearLabel)}</th>
+                  <th style="width:17%;padding:0.24in 0.14in;font-size:16pt;font-weight:800;border:1.5px solid #047857;text-align:center;">Today<br/><span style="color:#a7f3d0;font-size:14pt;">${escapeHtml(dotDate)}</span></th>
+                  <th style="width:17%;padding:0.24in 0.14in;font-size:17pt;font-weight:800;border:1.5px solid #047857;background:#064e3b;text-align:center;">Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr style="background:#f8fafc;color:#0f172a;">
+                  <td style="padding:0.42in 0.14in;font-size:18pt;font-weight:800;border:1.5px solid #065f46;text-align:center;">${escapeHtml(state.lgName)}</td>
+                  <td style="padding:0.42in 0.14in;font-size:24pt;font-weight:800;border:1.5px solid #065f46;text-align:center;">${escapeHtml(state.prevYearVal)}</td>
+                  <td style="padding:0.42in 0.14in;font-size:24pt;font-weight:800;border:1.5px solid #065f46;text-align:center;">${escapeHtml(state.currYearVal)}</td>
+                  <td style="padding:0.42in 0.14in;font-size:28pt;font-weight:900;border:1.5px solid #065f46;background:#d1fae5;color:#065f46;text-align:center;">${escapeHtml(todayCount)}</td>
+                  <td style="padding:0.42in 0.14in;font-size:28pt;font-weight:900;border:1.5px solid #065f46;background:#fef3c7;color:#0f172a;text-align:center;">${escapeHtml(totalCount)}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+
+      // Print Slides 3+ (Daily Photo Grids)
+      for (let s = 0; s < photoSlides; s++) {
+        const chunk = state.photos.slice(s * spec.perSlide, (s + 1) * spec.perSlide);
+        const cells = chunk.map((p) => `
+          <div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;overflow:hidden;padding:2px;">
+            <img src="${p.dataUrl}" style="${fitStyle}" />
+          </div>
+        `).join('');
+
+        pagesHtml += `
+          <div class="print-slide-page" style="padding:0.2in;background:#fff;">
+            <div style="width:100%;height:100%;display:grid;grid-template-columns:repeat(${spec.cols},minmax(0,1fr));grid-template-rows:repeat(${spec.rows},minmax(0,1fr));gap:0.12in;">
+              ${cells}
+            </div>
+          </div>
+        `;
+      }
+
+      container.innerHTML = pagesHtml;
+      window.print();
+    }
+
+    // ----------------------------------------------------------------------------
+    // 7. LIVE 16:9 SLIDE PREVIEW HTML BUILDERS
+    // ----------------------------------------------------------------------------
+    function getLeftPortraitSrc() {
+      return state.branding.leftPortrait || svgToDataUrl(createPortraitPlaceholderSvg('Left Portrait'));
+    }
+    function getRightPortraitSrc() {
+      return state.branding.rightPortrait || svgToDataUrl(createPortraitPlaceholderSvg('Right Portrait'));
+    }
+    function getCenterEmblemSrc() {
+      return state.branding.centerEmblem || svgToDataUrl(DEFAULT_PUNJAB_EMBLEM_SVG);
+    }
+
+    function buildSlide1Html() {
+      const dotDate = formatIsoToDotDate(state.reportDateIso);
+      return `
+        <div class="relative w-[1280px] h-[720px] bg-white overflow-hidden flex flex-col items-center justify-between px-14 py-9 select-none">
+          <div class="absolute top-0 left-0 right-0 h-2.5 bg-gradient-to-r from-emerald-800 via-emerald-500 to-emerald-800"></div>
+          <div class="absolute bottom-0 left-0 right-0 h-2 bg-gradient-to-r from-emerald-800 via-amber-400 to-emerald-800"></div>
+
+          <div class="w-full flex items-start justify-between pt-2">
+            <div class="w-[178px] h-[178px] rounded-full overflow-hidden bg-white border-[5px] border-white shadow-[0_14px_30px_rgba(15,23,42,0.22)] shrink-0">
+              <img src="${getLeftPortraitSrc()}" alt="Left Portrait" class="w-full h-full object-cover" />
+            </div>
+
+            <div class="flex-1 flex flex-col items-center justify-center pt-4 px-6 text-center">
+              <div class="text-[42px] font-black tracking-wide text-emerald-700 uppercase leading-tight">
+                ${escapeHtml(state.initiativeHeader)}
+              </div>
+              <div class="mt-3 w-[196px] h-[174px] flex items-center justify-center">
+                <img src="${getCenterEmblemSrc()}" alt="Punjab Emblem" class="max-w-full max-h-full object-contain" />
+              </div>
+            </div>
+
+            <div class="w-[178px] h-[178px] rounded-full overflow-hidden bg-white border-[5px] border-white shadow-[0_14px_30px_rgba(15,23,42,0.22)] shrink-0">
+              <img src="${getRightPortraitSrc()}" alt="Right Portrait" class="w-full h-full object-cover" />
+            </div>
+          </div>
+
+          <div class="w-full flex flex-col items-center text-center -mt-2">
+            <div class="text-[36px] font-extrabold tracking-wide text-emerald-800 uppercase leading-snug">
+              ${escapeHtml(state.departmentName)}
+            </div>
+            <div class="text-[52px] font-black tracking-tight text-slate-900 uppercase leading-tight mt-2">
+              ${escapeHtml(state.reportTitle)}
+            </div>
+          </div>
+
+          <div class="w-[74%] h-[20px] rounded-full bg-gradient-to-r from-slate-500 via-slate-600 to-slate-500 shadow-[0_10px_22px_rgba(15,23,42,0.35)] my-2"></div>
+
+          <div class="pb-3 text-center">
+            <div class="text-[44px] font-black tracking-wider text-slate-900 leading-none">
+              ${escapeHtml(dotDate)}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function buildSlide2Html() {
+      const dotDate = formatIsoToDotDate(state.reportDateIso);
+      const todayCount = getTodayCount();
+      const totalCount = getGrandTotal();
+
+      return `
+        <div class="relative w-[1280px] h-[720px] bg-white overflow-hidden flex flex-col px-14 py-12 select-none">
+          <div class="absolute top-0 left-0 right-0 h-2.5 bg-gradient-to-r from-emerald-800 via-emerald-500 to-emerald-800"></div>
+          <div class="absolute bottom-0 left-0 right-0 h-2 bg-gradient-to-r from-emerald-800 via-amber-400 to-emerald-800"></div>
+
+          <div class="text-center mt-2 mb-12">
+            <h2 class="text-[54px] font-black tracking-tight text-emerald-900 leading-none">Daily Report</h2>
+            <div class="w-36 h-1.5 bg-emerald-600 rounded-full mx-auto mt-4"></div>
+            <p class="text-[20px] font-semibold text-slate-500 mt-3 uppercase tracking-wider">
+              ${escapeHtml(state.departmentName)} — ${escapeHtml(state.reportTitle)}
+            </p>
+          </div>
+
+          <div class="flex-1 flex items-center justify-center pb-10">
+            <table class="w-full border-collapse shadow-xl rounded-2xl overflow-hidden border-2 border-emerald-800">
+              <thead>
+                <tr class="bg-emerald-800 text-white">
+                  <th class="w-[24%] py-7 px-5 text-[24px] font-extrabold text-center border-r border-emerald-700 leading-snug">
+                    Name of LG
+                  </th>
+                  <th class="w-[21%] py-7 px-5 text-[22px] font-extrabold text-center border-r border-emerald-700 leading-snug">
+                    ${escapeHtml(state.prevYearLabel)}
+                  </th>
+                  <th class="w-[21%] py-7 px-5 text-[22px] font-extrabold text-center border-r border-emerald-700 leading-snug">
+                    ${escapeHtml(state.currYearLabel)}
+                  </th>
+                  <th class="w-[17%] py-7 px-5 text-[24px] font-extrabold text-center border-r border-emerald-700 leading-snug">
+                    Today<br /><span class="text-emerald-200 font-bold text-[21px]">${escapeHtml(dotDate)}</span>
+                  </th>
+                  <th class="w-[17%] py-7 px-5 text-[25px] font-extrabold text-center leading-snug bg-emerald-900">
+                    Total
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="bg-slate-50 text-slate-900">
+                  <td class="py-12 px-5 text-[26px] font-extrabold text-center border-r-2 border-emerald-800/20 leading-snug">
+                    ${escapeHtml(state.lgName)}
+                  </td>
+                  <td class="py-12 px-5 text-[36px] font-extrabold text-center border-r-2 border-emerald-800/20">
+                    ${escapeHtml(state.prevYearVal)}
+                  </td>
+                  <td class="py-12 px-5 text-[36px] font-extrabold text-center border-r-2 border-emerald-800/20">
+                    ${escapeHtml(state.currYearVal)}
+                  </td>
+                  <td class="py-12 px-5 text-[40px] font-black text-center text-emerald-800 bg-emerald-100/75 border-r-2 border-emerald-800/20">
+                    ${escapeHtml(todayCount)}
+                  </td>
+                  <td class="py-12 px-5 text-[40px] font-black text-center text-slate-900 bg-amber-50">
+                    ${escapeHtml(totalCount)}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function buildPhotoSlideHtml(photoSlideIdx) {
+      const spec = GRID_SPECS[state.gridLayout] || GRID_SPECS['4x2'];
+      const start = photoSlideIdx * spec.perSlide;
+      const chunk = state.photos.slice(start, start + spec.perSlide);
+      const fitClass = state.fitMode === 'cover' ? 'object-cover w-full h-full' : 'object-contain max-w-full max-h-full';
+
+      const cellsHtml = chunk.map((photo) => `
+        <div class="w-full h-full flex items-center justify-center bg-slate-50/70 rounded-lg overflow-hidden border border-slate-200/80 p-1">
+          <img src="${photo.dataUrl}" alt="${escapeHtml(photo.name)}" class="${fitClass} rounded" />
+        </div>
+      `).join('');
+
+      return `
+        <div class="relative w-[1280px] h-[720px] bg-white overflow-hidden p-5 select-none">
+          <div class="w-full h-full grid gap-3" style="grid-template-columns: repeat(${spec.cols}, minmax(0, 1fr)); grid-template-rows: repeat(${spec.rows}, minmax(0, 1fr));">
+            ${cellsHtml}
+          </div>
+        </div>
+      `;
+    }
+
+    function buildSlideHtmlByIndex(index) {
+      if (index === 0) return buildSlide1Html();
+      if (index === 1) return buildSlide2Html();
+      return buildPhotoSlideHtml(index - 2);
+    }
+
+    // ----------------------------------------------------------------------------
+    // 8. UI RENDERING & MOBILE TAB MANAGEMENT
+    // ----------------------------------------------------------------------------
+    function scalePreviewStage() {
+      const outer = document.getElementById('previewStageOuter');
+      const inner = document.getElementById('previewStageInner');
+      if (!outer || !inner || outer.clientWidth === 0) return;
+      inner.style.transform = `scale(${outer.clientWidth / 1280})`;
+    }
+
+    function switchMobileTab(tab) {
+      state.mobileTab = tab;
+      const controlsPanel = document.getElementById('controlsPanel');
+      const previewPanel = document.getElementById('previewPanel');
+      const btnControls = document.getElementById('tabBtnControls');
+      const btnPreview = document.getElementById('tabBtnPreview');
+
+      if (tab === 'preview') {
+        controlsPanel.classList.add('hidden', 'lg:block');
+        previewPanel.classList.remove('hidden');
+        btnPreview.className = 'py-2 rounded-xl text-xs font-extrabold bg-white text-emerald-900 shadow-sm transition';
+        btnControls.className = 'py-2 rounded-xl text-xs font-extrabold text-emerald-100 hover:text-white transition';
+        requestAnimationFrame(() => scalePreviewStage());
+      } else {
+        controlsPanel.classList.remove('hidden');
+        previewPanel.classList.add('hidden', 'lg:block');
+        btnControls.className = 'py-2 rounded-xl text-xs font-extrabold bg-white text-emerald-900 shadow-sm transition';
+        btnPreview.className = 'py-2 rounded-xl text-xs font-extrabold text-emerald-100 hover:text-white transition';
+      }
+    }
+
+    function renderBrandingThumbs() {
+      document.getElementById('thumbLeftPortrait').innerHTML = `<img src="${getLeftPortraitSrc()}" alt="Left" class="w-full h-full object-cover" />`;
+      document.getElementById('thumbCenterEmblem').innerHTML = `<img src="${getCenterEmblemSrc()}" alt="Emblem" class="w-full h-full object-contain" />`;
+      document.getElementById('thumbRightPortrait').innerHTML = `<img src="${getRightPortraitSrc()}" alt="Right" class="w-full h-full object-cover" />`;
+    }
+
+    function renderPhotoThumbList() {
+      const listEl = document.getElementById('photoThumbList');
+      const actionsBar = document.getElementById('photoActionsBar');
+
+      if (state.photos.length === 0) {
+        actionsBar.classList.add('hidden');
+        listEl.innerHTML = `
+          <div class="text-center py-4 px-3 rounded-2xl bg-slate-50 border border-slate-100 text-xs text-slate-400">
+            No daily pictures uploaded yet. Tap above to select photos from your gallery.
+          </div>
+        `;
+        return;
+      }
+
+      actionsBar.classList.remove('hidden');
+      listEl.innerHTML = state.photos.map((photo, idx) => `
+        <div class="flex items-center gap-2.5 p-1.5 rounded-xl bg-slate-50 hover:bg-emerald-50/70 border border-slate-200/70 transition">
+          <span class="w-5 text-center text-[10px] font-extrabold text-slate-400">${idx + 1}</span>
+          <img src="${photo.dataUrl}" alt="${escapeHtml(photo.name)}" class="w-10 h-10 rounded-lg object-cover border border-slate-200 shrink-0 bg-white" />
+          <div class="flex-1 min-w-0">
+            <p class="text-xs font-bold text-slate-800 truncate">${escapeHtml(photo.name)}</p>
+            <p class="text-[10px] text-slate-400">${photo.width}×${photo.height} • Optimized ${formatBytes(photo.optimizedSize)}</p>
+          </div>
+          <button type="button" data-delete-id="${photo.id}" class="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="Remove photo">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+        </div>
+      `).join('');
+
+      listEl.querySelectorAll('[data-delete-id]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-delete-id');
+          state.photos = state.photos.filter((p) => p.id !== id);
+          if (state.currentSlideIndex >= getTotalSlidesCount()) {
+            state.currentSlideIndex = Math.max(0, getTotalSlidesCount() - 1);
+          }
+          renderAll();
+        });
+      });
+    }
+
+    function renderSlideThumbnailStrip() {
+      const strip = document.getElementById('slideThumbStrip');
+      const total = getTotalSlidesCount();
+      const spec = GRID_SPECS[state.gridLayout] || GRID_SPECS['4x2'];
+
+      let html = '';
+      for (let i = 0; i < total; i++) {
+        const isActive = i === state.currentSlideIndex;
+        let label = `Slide ${i + 1}`;
+        let sub = 'Title';
+        if (i === 1) sub = 'Report Table';
+        else if (i >= 2) {
+          const pIdx = i - 2;
+          const start = pIdx * spec.perSlide + 1;
+          const end = Math.min(state.photos.length, (pIdx + 1) * spec.perSlide);
+          sub = `Pics ${start}–${end}`;
+        }
+
+        html += `
+          <button type="button" data-slide-idx="${i}" class="shrink-0 w-28 rounded-xl p-2 text-left border-2 transition-all ${
+            isActive
+              ? 'border-emerald-600 bg-emerald-50 shadow-md shadow-emerald-600/15'
+              : 'border-slate-200 bg-white hover:border-emerald-300'
+          }">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-extrabold ${isActive ? 'text-emerald-800' : 'text-slate-700'}">${label}</span>
+              ${isActive ? '<span class="w-2 h-2 rounded-full bg-emerald-600"></span>' : ''}
+            </div>
+            <p class="text-[10px] font-semibold ${isActive ? 'text-emerald-700' : 'text-slate-400'} mt-0.5 truncate">${sub}</p>
+          </button>
+        `;
+      }
+
+      strip.innerHTML = html;
+      strip.querySelectorAll('[data-slide-idx]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.currentSlideIndex = Number(btn.getAttribute('data-slide-idx'));
+          renderPreviewAndNav();
+          renderSlideThumbnailStrip();
+        });
+      });
+    }
+
+    function renderPreviewAndNav() {
+      const total = getTotalSlidesCount();
+      if (state.currentSlideIndex >= total) state.currentSlideIndex = total - 1;
+      if (state.currentSlideIndex < 0) state.currentSlideIndex = 0;
+
+      document.getElementById('previewStageInner').innerHTML = buildSlideHtmlByIndex(state.currentSlideIndex);
+      scalePreviewStage();
+
+      document.getElementById('currentSlideBadge').textContent = `Slide ${state.currentSlideIndex + 1} of ${total}`;
+      let title = 'Title Slide';
+      if (state.currentSlideIndex === 1) title = 'Daily Report Table';
+      else if (state.currentSlideIndex >= 2) title = `Daily Photos (Page ${state.currentSlideIndex - 1} of ${getPhotoSlidesCount()})`;
+      document.getElementById('currentSlideLabel').textContent = title;
+
+      document.getElementById('btnPrevSlide').disabled = state.currentSlideIndex === 0;
+      document.getElementById('btnNextSlide').disabled = state.currentSlideIndex === total - 1;
+    }
+
+    function renderSummaryCounters() {
+      const photoCount = state.photos.length;
+      const todayCount = getTodayCount();
+      const totalCount = getGrandTotal();
+      const photoSlides = getPhotoSlidesCount();
+      const totalSlides = getTotalSlidesCount();
+      const dotDate = formatIsoToDotDate(state.reportDateIso);
+
+      document.getElementById('headerPhotoCount').textContent = photoCount;
+      document.getElementById('headerSlideCount').textContent = totalSlides;
+      document.getElementById('tabSlideBadge').textContent = totalSlides;
+      document.getElementById('uploadedBadge').textContent = `${photoCount} ${photoCount === 1 ? 'Picture' : 'Pictures'}`;
+      document.getElementById('labelTodayDate').textContent = dotDate;
+      document.getElementById('autoTodayDisplay').textContent = todayCount;
+      document.getElementById('autoTotalDisplay').textContent = totalCount;
+
+      const modeTag = document.getElementById('todayModeTag');
+      if (state.manualOverride) {
+        modeTag.textContent = 'Manual Override';
+        modeTag.className = 'px-2 py-0.5 rounded-full bg-amber-200 text-amber-900 text-[10px] font-extrabold';
+      } else {
+        modeTag.textContent = 'Auto-Counted';
+        modeTag.className = 'px-2 py-0.5 rounded-full bg-emerald-200 text-emerald-900 text-[10px] font-extrabold';
+      }
+
+      document.getElementById('workspaceSlideSummary').textContent = `2 + ${photoSlides} photo ${photoSlides === 1 ? 'slide' : 'slides'} (${photoCount} pics)`;
+      document.getElementById('exportFilenamePreview').textContent = `${getExportBaseFilename()}.pptx`;
+    }
+
+    function renderAll() {
+      renderSummaryCounters();
+      renderBrandingThumbs();
+      renderPhotoThumbList();
+      renderPreviewAndNav();
+      renderSlideThumbnailStrip();
+    }
+
+    // ----------------------------------------------------------------------------
+    // 9. EXPORT PROGRESS MODAL HELPERS
+    // ----------------------------------------------------------------------------
+    function showExportModal(title, status, pct) {
+      const modal = document.getElementById('exportProgressModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.getElementById('exportModalTitle').textContent = title;
+      document.getElementById('exportModalStatus').textContent = status;
+      document.getElementById('exportProgressBar').style.width = `${pct}%`;
+      document.getElementById('exportProgressPct').textContent = `${Math.round(pct)}%`;
+    }
+
+    function updateExportProgress(status, pct) {
+      document.getElementById('exportModalStatus').textContent = status;
+      document.getElementById('exportProgressBar').style.width = `${pct}%`;
+      document.getElementById('exportProgressPct').textContent = `${Math.round(pct)}%`;
+    }
+
+    function hideExportModal() {
+      const modal = document.getElementById('exportProgressModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    const yieldFrame = () => new Promise((r) => setTimeout(r, 16));
+
+    // ----------------------------------------------------------------------------
+    // 10. POWERPOINT (.PPTX) BUILDER (PPTXGENJS)
+    // ----------------------------------------------------------------------------
+    async function buildAndPresentPptx(intent = 'export') {
+      if (typeof window.PptxGenJS === 'undefined') {
+        showToast('PowerPoint library failed to load. Check internet connection.', 'error');
+        return;
+      }
+
+      showExportModal('Building PowerPoint (.pptx)', 'Initializing 16:9 widescreen slides...', 6);
+      await yieldFrame();
+
+      try {
+        const pptx = new window.PptxGenJS();
+        pptx.layout = 'LAYOUT_16x9'; // 10in x 5.625in
+        pptx.author = state.departmentName;
+        pptx.title = `${state.reportTitle} - ${formatIsoToDotDate(state.reportDateIso)}`;
+
+        const dotDate = formatIsoToDotDate(state.reportDateIso);
+
+        // SLIDE 1: TITLE SLIDE
+        updateExportProgress('Creating Slide 1 (Title Slide & Circular Portraits)...', 14);
+        await yieldFrame();
+
+        const slide1 = pptx.addSlide();
+        slide1.background = { color: 'FFFFFF' };
+        slide1.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: 10, h: 0.08, fill: { color: '047857' }, line: { type: 'none' } });
+        slide1.addShape(pptx.ShapeType.rect, { x: 0, y: 5.565, w: 10, h: 0.06, fill: { color: '047857' }, line: { type: 'none' } });
+
+        const leftCirclePng = await renderCircularPortraitPng(getLeftPortraitSrc(), 420);
+        const rightCirclePng = await renderCircularPortraitPng(getRightPortraitSrc(), 420);
+        const emblemObj = await renderEmblemToPng(getCenterEmblemSrc(), 480, 420);
+
+        slide1.addImage({ data: leftCirclePng, x: 0.42, y: 0.28, w: 1.45, h: 1.45 });
+        slide1.addImage({ data: rightCirclePng, x: 8.13, y: 0.28, w: 1.45, h: 1.45 });
+
+        slide1.addText(state.initiativeHeader.toUpperCase(), {
+          x: 2.0, y: 0.34, w: 6.0, h: 0.55,
+          fontSize: 28, bold: true, color: '047857', align: 'center', fontFace: 'Arial',
+        });
+
+        const maxEmbW = 1.65, maxEmbH = 1.45;
+        const embAspect = emblemObj.width / emblemObj.height;
+        let ew = maxEmbW, eh = ew / embAspect;
+        if (eh > maxEmbH) { eh = maxEmbH; ew = eh * embAspect; }
+        slide1.addImage({
+          data: emblemObj.dataUrl,
+          x: (10 - ew) / 2,
+          y: 0.94 + (maxEmbH - eh) / 2,
+          w: ew,
+          h: eh,
+        });
+
+        slide1.addText(state.departmentName.toUpperCase(), {
+          x: 0.5, y: 2.52, w: 9.0, h: 0.52,
+          fontSize: 25, bold: true, color: '065F46', align: 'center', fontFace: 'Arial',
+        });
+
+        slide1.addText(state.reportTitle.toUpperCase(), {
+          x: 0.5, y: 3.12, w: 9.0, h: 0.68,
+          fontSize: 36, bold: true, color: '0F172A', align: 'center', fontFace: 'Arial',
+        });
+
+        slide1.addShape(pptx.ShapeType.roundRect, {
+          x: 1.3, y: 4.02, w: 7.4, h: 0.16,
+          fill: { color: '475569' },
+          line: { type: 'none' },
+          rectRadius: 0.5,
+          shadow: { type: 'outer', color: '0F172A', blur: 8, offset: 4, angle: 90, opacity: 0.32 },
+        });
+
+        slide1.addText(dotDate, {
+          x: 2.0, y: 4.48, w: 6.0, h: 0.65,
+          fontSize: 32, bold: true, color: '0F172A', align: 'center', fontFace: 'Arial',
+        });
+
+        // SLIDE 2: NATIVE EDITABLE DAILY REPORT TABLE
+        updateExportProgress('Creating Slide 2 (Editable Daily Report Table)...', 24);
+        await yieldFrame();
+
+        const slide2 = pptx.addSlide();
+        slide2.background = { color: 'FFFFFF' };
+        slide2.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: 10, h: 0.08, fill: { color: '047857' }, line: { type: 'none' } });
+        slide2.addShape(pptx.ShapeType.rect, { x: 0, y: 5.565, w: 10, h: 0.06, fill: { color: '047857' }, line: { type: 'none' } });
+
+        slide2.addText('Daily Report', {
+          x: 0.5, y: 0.42, w: 9.0, h: 0.65,
+          fontSize: 38, bold: true, color: '064E3B', align: 'center', fontFace: 'Arial',
+        });
+        slide2.addShape(pptx.ShapeType.roundRect, {
+          x: 4.35, y: 1.12, w: 1.3, h: 0.07,
+          fill: { color: '059669' }, line: { type: 'none' }, rectRadius: 0.5,
+        });
+        slide2.addText(`${state.departmentName} — ${state.reportTitle}`.toUpperCase(), {
+          x: 0.5, y: 1.3, w: 9.0, h: 0.35,
+          fontSize: 14, bold: true, color: '64748B', align: 'center', fontFace: 'Arial',
+        });
+
+        const tableRows = [
+          [
+            { text: 'Name of LG', options: { fill: { color: '065F46' }, color: 'FFFFFF', bold: true, fontSize: 17, align: 'center', valign: 'middle' } },
+            { text: state.prevYearLabel, options: { fill: { color: '065F46' }, color: 'FFFFFF', bold: true, fontSize: 16, align: 'center', valign: 'middle' } },
+            { text: state.currYearLabel, options: { fill: { color: '065F46' }, color: 'FFFFFF', bold: true, fontSize: 16, align: 'center', valign: 'middle' } },
+            { text: `Today\n${dotDate}`, options: { fill: { color: '065F46' }, color: 'FFFFFF', bold: true, fontSize: 17, align: 'center', valign: 'middle' } },
+            { text: 'Total', options: { fill: { color: '064E3B' }, color: 'FFFFFF', bold: true, fontSize: 18, align: 'center', valign: 'middle' } },
+          ],
+          [
+            { text: state.lgName, options: { fill: { color: 'F8FAFC' }, color: '0F172A', bold: true, fontSize: 18, align: 'center', valign: 'middle' } },
+            { text: String(state.prevYearVal), options: { fill: { color: 'F8FAFC' }, color: '0F172A', bold: true, fontSize: 24, align: 'center', valign: 'middle' } },
+            { text: String(state.currYearVal), options: { fill: { color: 'F8FAFC' }, color: '0F172A', bold: true, fontSize: 24, align: 'center', valign: 'middle' } },
+            { text: String(getTodayCount()), options: { fill: { color: 'D1FAE5' }, color: '065F46', bold: true, fontSize: 28, align: 'center', valign: 'middle' } },
+            { text: String(getGrandTotal()), options: { fill: { color: 'FEF3C7' }, color: '0F172A', bold: true, fontSize: 28, align: 'center', valign: 'middle' } },
+          ],
+        ];
+
+        slide2.addTable(tableRows, {
+          x: 0.45,
+          y: 2.05,
+          w: 9.1,
+          colW: [2.2, 1.9, 1.9, 1.55, 1.55],
+          rowH: [1.05, 1.45],
+          border: { pt: 1.5, color: '065F46' },
+          fontFace: 'Arial',
+        });
+
+        // SLIDES 3+: DAILY PHOTO EVIDENCE SLIDES
+        const spec = GRID_SPECS[state.gridLayout] || GRID_SPECS['4x2'];
+        const photoSlides = getPhotoSlidesCount();
+        const marginX = 0.22, marginY = 0.22, gapX = 0.13, gapY = 0.13;
+        const cellW = (10 - marginX * 2 - gapX * (spec.cols - 1)) / spec.cols;
+        const cellH = (5.625 - marginY * 2 - gapY * (spec.rows - 1)) / spec.rows;
+        const cellAspect = cellW / cellH;
+
+        let processed = 0;
+        const totalPhotos = Math.max(1, state.photos.length);
+
+        for (let s = 0; s < photoSlides; s++) {
+          const pSlide = pptx.addSlide();
+          pSlide.background = { color: 'FFFFFF' };
+          const chunk = state.photos.slice(s * spec.perSlide, (s + 1) * spec.perSlide);
+
+          for (let i = 0; i < chunk.length; i++) {
+            const photo = chunk[i];
+            const col = i % spec.cols;
+            const row = Math.floor(i / spec.cols);
+            const boxX = marginX + col * (cellW + gapX);
+            const boxY = marginY + row * (cellH + gapY);
+
+            const prepared = await preparePhotoForCell(photo, state.fitMode, cellAspect);
+
+            if (state.fitMode === 'cover') {
+              pSlide.addImage({ data: prepared.dataUrl, x: boxX, y: boxY, w: cellW, h: cellH });
+            } else {
+              const imgAspect = prepared.w / prepared.h;
+              let drawW = cellW, drawH = drawW / imgAspect;
+              if (drawH > cellH) { drawH = cellH; drawW = drawH * imgAspect; }
+              pSlide.addImage({
+                data: prepared.dataUrl,
+                x: boxX + (cellW - drawW) / 2,
+                y: boxY + (cellH - drawH) / 2,
+                w: drawW,
+                h: drawH,
+              });
+            }
+
+            processed++;
+            updateExportProgress(`Adding photo ${processed} of ${state.photos.length}...`, 26 + (processed / totalPhotos) * 62);
+            if (processed % 3 === 0) await yieldFrame();
+          }
+        }
+
+        updateExportProgress('Packaging lightweight PowerPoint file...', 92);
+        await yieldFrame();
+
+        const pptxBlob = await pptx.write({ outputType: 'blob' });
+        const filename = `${getExportBaseFilename()}.pptx`;
+
+        updateExportProgress('Preparing mobile Save & Share sheet...', 97);
+        await yieldFrame();
+
+        hideExportModal();
+        await prepareAndOpenSaveShareSheet(pptxBlob, filename, PPTX_MIME, intent);
+      } catch (err) {
+        console.error('PPTX Build Error:', err);
+        hideExportModal();
+        showToast('Error building PowerPoint file. Please try again.', 'error');
+      }
+    }
+
+    // ----------------------------------------------------------------------------
+    // 11. VECTOR PDF (.PDF) BUILDER (JSPDF)
+    // ----------------------------------------------------------------------------
+    async function buildAndPresentPdf(intent = 'export') {
+      if (typeof window.jspdf === 'undefined') {
+        showToast('PDF library failed to load. Check internet connection.', 'error');
+        return;
+      }
+
+      showExportModal('Building Vector PDF (.pdf)', 'Creating 16:9 widescreen document...', 6);
+      await yieldFrame();
+
+      try {
+        const { jsPDF } = window.jspdf;
+        const W = 960;
+        const H = 540;
+        const doc = new jsPDF({
+          orientation: 'landscape',
+          unit: 'pt',
+          format: [W, H],
+          compress: true,
+        });
+
+        const dotDate = formatIsoToDotDate(state.reportDateIso);
+
+        function drawCenteredCellText(text, x, y, w, h, fontSize, fontStyle = 'bold', colorRgb = [15, 23, 42]) {
+          doc.setFont('helvetica', fontStyle);
+          doc.setFontSize(fontSize);
+          doc.setTextColor(colorRgb[0], colorRgb[1], colorRgb[2]);
+          const lines = doc.splitTextToSize(String(text || ''), w - 16);
+          const lineHeight = fontSize * 1.25;
+          const totalTextH = lines.length * lineHeight;
+          const startY = y + (h - totalTextH) / 2 + fontSize * 0.82;
+          lines.forEach((line, idx) => {
+            doc.text(line, x + w / 2, startY + idx * lineHeight, { align: 'center' });
+          });
+        }
+
+        // SLIDE 1: TITLE SLIDE
+        updateExportProgress('Drawing Slide 1 (Title Slide & Circular Portraits)...', 14);
+        await yieldFrame();
+
+        doc.setFillColor(255, 255, 255);
+        doc.rect(0, 0, W, H, 'F');
+        doc.setFillColor(4, 120, 87);
+        doc.rect(0, 0, W, 8, 'F');
+        doc.rect(0, H - 6, W, 6, 'F');
+
+        const leftCirclePng = await renderCircularPortraitPng(getLeftPortraitSrc(), 420);
+        const rightCirclePng = await renderCircularPortraitPng(getRightPortraitSrc(), 420);
+        const emblemObj = await renderEmblemToPng(getCenterEmblemSrc(), 480, 420);
+
+        doc.addImage(leftCirclePng, 'PNG', 40, 26, 138, 138);
+        doc.addImage(rightCirclePng, 'PNG', W - 40 - 138, 26, 138, 138);
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(30);
+        doc.setTextColor(4, 120, 87);
+        doc.text(state.initiativeHeader.toUpperCase(), W / 2, 68, { align: 'center' });
+
+        const maxEmbW = 156, maxEmbH = 136;
+        const embAspect = emblemObj.width / emblemObj.height;
+        let ew = maxEmbW, eh = ew / embAspect;
+        if (eh > maxEmbH) { eh = maxEmbH; ew = eh * embAspect; }
+        doc.addImage(emblemObj.dataUrl, 'PNG', (W - ew) / 2, 88 + (maxEmbH - eh) / 2, ew, eh);
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(26);
+        doc.setTextColor(6, 95, 70);
+        doc.text(state.departmentName.toUpperCase(), W / 2, 272, { align: 'center' });
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(38);
+        doc.setTextColor(15, 23, 42);
+        doc.text(state.reportTitle.toUpperCase(), W / 2, 332, { align: 'center' });
+
+        doc.setFillColor(148, 163, 184);
+        doc.roundedRect(126, 376, W - 252, 16, 8, 8, 'F');
+        doc.setFillColor(71, 85, 105);
+        doc.roundedRect(124, 372, W - 248, 16, 8, 8, 'F');
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(34);
+        doc.setTextColor(15, 23, 42);
+        doc.text(dotDate, W / 2, 462, { align: 'center' });
+
+        // SLIDE 2: VECTOR DAILY REPORT TABLE
+        updateExportProgress('Drawing Slide 2 (Vector Daily Report Table)...', 24);
+        await yieldFrame();
+
+        doc.addPage([W, H], 'landscape');
+        doc.setFillColor(255, 255, 255);
+        doc.rect(0, 0, W, H, 'F');
+        doc.setFillColor(4, 120, 87);
+        doc.rect(0, 0, W, 8, 'F');
+        doc.rect(0, H - 6, W, 6, 'F');
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(40);
+        doc.setTextColor(6, 78, 59);
+        doc.text('Daily Report', W / 2, 84, { align: 'center' });
+
+        doc.setFillColor(5, 150, 105);
+        doc.roundedRect(W / 2 - 62, 98, 124, 6, 3, 3, 'F');
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(14);
+        doc.setTextColor(100, 116, 139);
+        doc.text(`${state.departmentName} — ${state.reportTitle}`.toUpperCase(), W / 2, 128, { align: 'center' });
+
+        const tableX = 44;
+        const tableY = 192;
+        const colWidths = [212, 182, 182, 148, 148];
+        const headerH = 98;
+        const bodyH = 136;
+
+        const headers = ['Name of LG', state.prevYearLabel, state.currYearLabel, `Today\n${dotDate}`, 'Total'];
+        const values = [state.lgName, String(state.prevYearVal), String(state.currYearVal), String(getTodayCount()), String(getGrandTotal())];
+
+        doc.setLineWidth(1.5);
+        doc.setDrawColor(6, 95, 70);
+
+        let curX = tableX;
+        for (let c = 0; c < 5; c++) {
+          const cw = colWidths[c];
+          if (c === 4) doc.setFillColor(6, 78, 59);
+          else doc.setFillColor(6, 95, 70);
+          doc.rect(curX, tableY, cw, headerH, 'FD');
+
+          if (c === 3) {
+            drawCenteredCellText('Today', curX, tableY + 10, cw, 38, 18, 'bold', [255, 255, 255]);
+            drawCenteredCellText(dotDate, curX, tableY + 46, cw, 36, 16, 'bold', [167, 243, 208]);
+          } else {
+            drawCenteredCellText(headers[c], curX, tableY, cw, headerH, c === 0 || c === 4 ? 18 : 16, 'bold', [255, 255, 255]);
+          }
+
+          if (c === 3) doc.setFillColor(209, 250, 229);
+          else if (c === 4) doc.setFillColor(254, 243, 199);
+          else doc.setFillColor(248, 250, 252);
+          doc.rect(curX, tableY + headerH, cw, bodyH, 'FD');
+
+          const txtColor = c === 3 ? [6, 95, 70] : [15, 23, 42];
+          const fSize = c === 0 ? 19 : (c >= 3 ? 28 : 25);
+          drawCenteredCellText(values[c], curX, tableY + headerH, cw, bodyH, fSize, 'bold', txtColor);
+
+          curX += cw;
+        }
+
+        // SLIDES 3+: DAILY PHOTO EVIDENCE SLIDES
+        const spec = GRID_SPECS[state.gridLayout] || GRID_SPECS['4x2'];
+        const photoSlides = getPhotoSlidesCount();
+        const marginX = 20, marginY = 20, gapX = 12, gapY = 12;
+        const cellW = (W - marginX * 2 - gapX * (spec.cols - 1)) / spec.cols;
+        const cellH = (H - marginY * 2 - gapY * (spec.rows - 1)) / spec.rows;
+        const cellAspect = cellW / cellH;
+
+        let processed = 0;
+        const totalPhotos = Math.max(1, state.photos.length);
+
+        for (let s = 0; s < photoSlides; s++) {
+          doc.addPage([W, H], 'landscape');
+          doc.setFillColor(255, 255, 255);
+          doc.rect(0, 0, W, H, 'F');
+
+          const chunk = state.photos.slice(s * spec.perSlide, (s + 1) * spec.perSlide);
+
+          for (let i = 0; i < chunk.length; i++) {
+            const photo = chunk[i];
+            const col = i % spec.cols;
+            const row = Math.floor(i / spec.cols);
+            const boxX = marginX + col * (cellW + gapX);
+            const boxY = marginY + row * (cellH + gapY);
+
+            const prepared = await preparePhotoForCell(photo, state.fitMode, cellAspect);
+
+            if (state.fitMode === 'cover') {
+              doc.addImage(prepared.dataUrl, 'JPEG', boxX, boxY, cellW, cellH, undefined, 'FAST');
+            } else {
+              const imgAspect = prepared.w / prepared.h;
+              let drawW = cellW, drawH = drawW / imgAspect;
+              if (drawH > cellH) { drawH = cellH; drawW = drawH * imgAspect; }
+              doc.addImage(
+                prepared.dataUrl,
+                'JPEG',
+                boxX + (cellW - drawW) / 2,
+                boxY + (cellH - drawH) / 2,
+                drawW,
+                drawH,
+                undefined,
+                'FAST'
+              );
+            }
+
+            processed++;
+            updateExportProgress(`Adding photo ${processed} of ${state.photos.length} to PDF...`, 26 + (processed / totalPhotos) * 64);
+            if (processed % 3 === 0) await yieldFrame();
+          }
+        }
+
+        updateExportProgress('Finalizing PDF & preparing Share sheet...', 94);
+        await yieldFrame();
+
+        const pdfBlob = doc.output('blob');
+        const filename = `${getExportBaseFilename()}.pdf`;
+
+        hideExportModal();
+        await prepareAndOpenSaveShareSheet(pdfBlob, filename, PDF_MIME, intent);
+      } catch (err) {
+        console.error('PDF Build Error:', err);
+        hideExportModal();
+        showToast('Error building PDF file. Please try again.', 'error');
+      }
+    }
+
+    // ----------------------------------------------------------------------------
+    // 12. DAILY PHOTO UPLOAD HANDLER (WITH SMART MOBILE OPTIMIZATION)
+    // ----------------------------------------------------------------------------
+    async function handlePhotoFiles(fileList) {
+      const files = Array.from(fileList || []).filter((f) => f.type && f.type.startsWith('image/'));
+      if (files.length === 0) {
+        showToast('Please select valid image files (JPG, PNG, WEBP).', 'warning');
+        return;
+      }
+
+      const statusBox = document.getElementById('uploadOptimizeStatus');
+      const statusText = document.getElementById('uploadOptimizeText');
+      statusBox.classList.remove('hidden');
+
+      let added = 0;
+      for (let i = 0; i < files.length; i++) {
+        statusText.textContent = `Optimizing photo ${i + 1} of ${files.length} for mobile...`;
+        try {
+          const optimized = await optimizeUploadedDailyPhoto(files[i]);
+          state.photos.push(optimized);
+          added++;
+        } catch (err) {
+          console.warn('Skipped unreadable photo:', files[i].name, err);
+        }
+        if (i % 2 === 1) await yieldFrame();
+      }
+
+      statusBox.classList.add('hidden');
+
+      if (added > 0) {
+        renderAll();
+        showToast(`Added ${added} ${added === 1 ? 'picture' : 'pictures'}! Today's count: ${getTodayCount()}.`, 'success');
+      }
+    }
+
+    // ----------------------------------------------------------------------------
+    // 13. INPUT SYNC & EVENT LISTENERS
+    // ----------------------------------------------------------------------------
+    function syncInputsFromState() {
+      document.getElementById('initiativeInput').value = state.initiativeHeader;
+      document.getElementById('departmentInput').value = state.departmentName;
+      document.getElementById('reportTitleInput').value = state.reportTitle;
+      document.getElementById('lgNameInput').value = state.lgName;
+      document.getElementById('reportDateInput').value = state.reportDateIso;
+      document.getElementById('prevYearLabelInput').value = state.prevYearLabel;
+      document.getElementById('prevYearValInput').value = state.prevYearVal;
+      document.getElementById('currYearLabelInput').value = state.currYearLabel;
+      document.getElementById('currYearValInput').value = state.currYearVal;
+      document.getElementById('gridLayoutSelect').value = state.gridLayout;
+      document.getElementById('fitModeSelect').value = state.fitMode;
+      document.getElementById('manualOverrideCheckbox').checked = state.manualOverride;
+      document.getElementById('manualTodayInput').disabled = !state.manualOverride;
+      document.getElementById('manualTodayInput').value = state.manualTodayVal;
+    }
+
+    function setupEventListeners() {
+      // Responsive Preview Stage Scaling
+      const previewOuter = document.getElementById('previewStageOuter');
+      if (window.ResizeObserver) {
+        new ResizeObserver(() => scalePreviewStage()).observe(previewOuter);
+      }
+      window.addEventListener('resize', scalePreviewStage);
+
+      // Mobile Tab Switcher
+      document.getElementById('tabBtnControls').addEventListener('click', () => switchMobileTab('controls'));
+      document.getElementById('tabBtnPreview').addEventListener('click', () => switchMobileTab('preview'));
+
+      // Cover Slide & Report Date
+      document.getElementById('initiativeInput').addEventListener('input', (e) => {
+        state.initiativeHeader = e.target.value;
+        renderPreviewAndNav();
+      });
+      document.getElementById('departmentInput').addEventListener('input', (e) => {
+        state.departmentName = e.target.value;
+        renderPreviewAndNav();
+      });
+      document.getElementById('reportTitleInput').addEventListener('input', (e) => {
+        state.reportTitle = e.target.value;
+        renderPreviewAndNav();
+      });
+      document.getElementById('lgNameInput').addEventListener('input', (e) => {
+        state.lgName = e.target.value;
+        renderPreviewAndNav();
+      });
+      document.getElementById('reportDateInput').addEventListener('change', (e) => {
+        if (!e.target.value) return;
+        state.reportDateIso = e.target.value;
+        if (state.currYearLabelAuto) {
+          state.currYearLabel = computeYesterdayPeriodLabel(state.reportDateIso);
+          document.getElementById('currYearLabelInput').value = state.currYearLabel;
+        }
+        renderSummaryCounters();
+        renderPreviewAndNav();
+      });
+
+      // Slide 2 Report Table Inputs
+      document.getElementById('prevYearLabelInput').addEventListener('input', (e) => {
+        state.prevYearLabel = e.target.value;
+        renderPreviewAndNav();
+      });
+      document.getElementById('prevYearValInput').addEventListener('input', (e) => {
+        state.prevYearVal = Math.max(0, Number(e.target.value) || 0);
+        renderSummaryCounters();
+        renderPreviewAndNav();
+      });
+      document.getElementById('currYearLabelInput').addEventListener('input', (e) => {
+        state.currYearLabel = e.target.value;
+        state.currYearLabelAuto = false;
+        renderPreviewAndNav();
+      });
+      document.getElementById('btnSyncPeriod2Label').addEventListener('click', () => {
+        state.currYearLabelAuto = true;
+        state.currYearLabel = computeYesterdayPeriodLabel(state.reportDateIso);
+        document.getElementById('currYearLabelInput').value = state.currYearLabel;
+        renderPreviewAndNav();
+        showToast('Synced Current Year Prior to yesterday.', 'info');
+      });
+      document.getElementById('currYearValInput').addEventListener('input', (e) => {
+        state.currYearVal = Math.max(0, Number(e.target.value) || 0);
+        renderSummaryCounters();
+        renderPreviewAndNav();
+      });
+
+      // Manual Override Today
+      document.getElementById('manualOverrideCheckbox').addEventListener('change', (e) => {
+        state.manualOverride = e.target.checked;
+        const inp = document.getElementById('manualTodayInput');
+        inp.disabled = !state.manualOverride;
+        if (state.manualOverride) {
+          state.manualTodayVal = state.photos.length;
+          inp.value = state.manualTodayVal;
+          inp.focus();
+        }
+        renderSummaryCounters();
+        renderPreviewAndNav();
+      });
+      document.getElementById('manualTodayInput').addEventListener('input', (e) => {
+        state.manualTodayVal = Math.max(0, Number(e.target.value) || 0);
+        renderSummaryCounters();
+        renderPreviewAndNav();
+      });
+
+      // Grid Layout & Fit Mode
+      document.getElementById('gridLayoutSelect').addEventListener('change', (e) => {
+        state.gridLayout = e.target.value;
+        saveConfigToStorage();
+        renderAll();
+      });
+      document.getElementById('fitModeSelect').addEventListener('change', (e) => {
+        state.fitMode = e.target.value;
+        saveConfigToStorage();
+        renderPreviewAndNav();
+      });
+
+      // Photo Upload & Drag-Drop
+      const photoInput = document.getElementById('photoInput');
+      const dropZone = document.getElementById('dropZone');
+      photoInput.addEventListener('change', async (e) => {
+        await handlePhotoFiles(e.target.files);
+        e.target.value = '';
+      });
+
+      ['dragenter', 'dragover'].forEach((evt) => {
+        dropZone.addEventListener(evt, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          dropZone.classList.add('border-emerald-600', 'bg-emerald-100/80');
+        });
+      });
+      ['dragleave', 'drop'].forEach((evt) => {
+        dropZone.addEventListener(evt, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          dropZone.classList.remove('border-emerald-600', 'bg-emerald-100/80');
+        });
+      });
+      dropZone.addEventListener('drop', async (e) => {
+        if (e.dataTransfer && e.dataTransfer.files) await handlePhotoFiles(e.dataTransfer.files);
+      });
+
+      // Remove Exact Duplicates
+      document.getElementById('btnRemoveDuplicates').addEventListener('click', () => {
+        const seen = new Set();
+        const unique = [];
+        let removed = 0;
+        for (const p of state.photos) {
+          const key = `${p.name}::${p.originalSize}`;
+          if (seen.has(key)) removed++;
+          else { seen.add(key); unique.push(p); }
+        }
+        if (removed === 0) {
+          showToast('No exact duplicate files found.', 'info');
+        } else {
+          state.photos = unique;
+          renderAll();
+          showToast(`Removed ${removed} duplicate ${removed === 1 ? 'photo' : 'photos'}.`, 'success');
+        }
+      });
+
+      // Clear All Photos Modal
+      const clearModal = document.getElementById('clearPhotosModal');
+      document.getElementById('btnClearAllPhotos').addEventListener('click', () => {
+        clearModal.classList.remove('hidden');
+        clearModal.classList.add('flex');
+      });
+      document.getElementById('btnCancelClearPhotos').addEventListener('click', () => {
+        clearModal.classList.add('hidden');
+        clearModal.classList.remove('flex');
+      });
+      document.getElementById('btnConfirmClearPhotos').addEventListener('click', () => {
+        state.photos = [];
+        state.currentSlideIndex = 0;
+        clearModal.classList.add('hidden');
+        clearModal.classList.remove('flex');
+        renderAll();
+        showToast('All daily photos cleared.', 'info');
+      });
+
+      // Branding Slots
+      function bindBrandingSlot(inputId, resetId, key, label) {
+        document.getElementById(inputId).addEventListener('change', async (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          try {
+            state.branding[key] = await compressBrandingImage(file, 520);
+            saveBrandingToStorage();
+            renderBrandingThumbs();
+            renderPreviewAndNav();
+            showToast(`${label} saved permanently!`, 'success');
+          } catch (_) {
+            showToast(`Could not load ${label}.`, 'error');
+          }
+          e.target.value = '';
+        });
+
+        document.getElementById(resetId).addEventListener('click', () => {
+          state.branding[key] = null;
+          saveBrandingToStorage();
+          renderBrandingThumbs();
+          renderPreviewAndNav();
+          showToast(`${label} reset to default.`, 'info');
+        });
+      }
+
+      bindBrandingSlot('inputLeftPortrait', 'resetLeftPortrait', 'leftPortrait', 'Left Portrait');
+      bindBrandingSlot('inputCenterEmblem', 'resetCenterEmblem', 'centerEmblem', 'Punjab Emblem');
+      bindBrandingSlot('inputRightPortrait', 'resetRightPortrait', 'rightPortrait', 'Right Portrait');
+
+      // Save & Roll Over Modal
+      const rolloverModal = document.getElementById('rolloverModal');
+      const closeRollover = () => {
+        rolloverModal.classList.add('hidden');
+        rolloverModal.classList.remove('flex');
+      };
+
+      document.getElementById('btnOpenRollover').addEventListener('click', () => {
+        const prior = Number(state.currYearVal) || 0;
+        const todayC = getTodayCount();
+        document.getElementById('modalCurrPrior').textContent = prior;
+        document.getElementById('modalTodayCount').textContent = `+ ${todayC}`;
+        document.getElementById('modalNewCurrTotal').textContent = prior + todayC;
+        rolloverModal.classList.remove('hidden');
+        rolloverModal.classList.add('flex');
+      });
+      document.getElementById('btnCloseRolloverModal').addEventListener('click', closeRollover);
+
+      document.getElementById('btnSaveOnly').addEventListener('click', () => {
+        if (saveConfigToStorage()) showToast('Settings and counts saved!', 'success');
+        closeRollover();
+      });
+
+      document.getElementById('btnRollOverConfirm').addEventListener('click', () => {
+        const todayC = getTodayCount();
+        state.currYearVal = (Number(state.currYearVal) || 0) + todayC;
+        state.photos = [];
+        state.manualOverride = false;
+        state.manualTodayVal = 0;
+
+        const [y, m, d] = state.reportDateIso.split('-').map(Number);
+        const nextDt = new Date(y, m - 1, d);
+        nextDt.setDate(nextDt.getDate() + 1);
+        state.reportDateIso = `${nextDt.getFullYear()}-${String(nextDt.getMonth() + 1).padStart(2, '0')}-${String(nextDt.getDate()).padStart(2, '0')}`;
+        state.currYearLabelAuto = true;
+        state.currYearLabel = computeYesterdayPeriodLabel(state.reportDateIso);
+
+        saveConfigToStorage();
+        syncInputsFromState();
+        renderAll();
+        closeRollover();
+        showToast(`Rolled over +${todayC} into Current Year total (${state.currYearVal})!`, 'success');
+      });
+
+      // Slide Navigation
+      document.getElementById('btnPrevSlide').addEventListener('click', () => {
+        if (state.currentSlideIndex > 0) {
+          state.currentSlideIndex--;
+          renderPreviewAndNav();
+          renderSlideThumbnailStrip();
+        }
+      });
+      document.getElementById('btnNextSlide').addEventListener('click', () => {
+        if (state.currentSlideIndex < getTotalSlidesCount() - 1) {
+          state.currentSlideIndex++;
+          renderPreviewAndNav();
+          renderSlideThumbnailStrip();
+        }
+      });
+
+      // Save & Share Ready Bottom Sheet Controls (ALL SYNCHRONOUS!)
+      document.getElementById('btnCloseSaveShareSheet').addEventListener('click', closeSaveShareSheet);
+      document.getElementById('saveShareSheet').addEventListener('click', (e) => {
+        if (e.target.id === 'saveShareSheet') closeSaveShareSheet();
+      });
+      document.getElementById('btnSheetNativeShare').addEventListener('click', handleSynchronousNativeShare);
+      document.getElementById('directDownloadLink').addEventListener('click', () => {
+        showToast('Saving file to your Downloads folder...', 'success');
+      });
+      document.getElementById('dataUrlDownloadLink').addEventListener('click', () => {
+        showToast('Starting alternative WebView download...', 'info');
+      });
+      document.getElementById('btnSheetPrintPdf').addEventListener('click', handlePrintSaveAsPdf);
+
+      // Export & Share Action Triggers (Desktop Toolbar + Sticky Mobile Bottom Bar)
+      document.querySelectorAll('[data-action="export-pptx"]').forEach((btn) => {
+        btn.addEventListener('click', () => buildAndPresentPptx('export'));
+      });
+      document.querySelectorAll('[data-action="export-pdf"]').forEach((btn) => {
+        btn.addEventListener('click', () => buildAndPresentPdf('export'));
+      });
+      document.querySelectorAll('[data-action="share-pptx"]').forEach((btn) => {
+        btn.addEventListener('click', () => buildAndPresentPptx('share'));
+      });
+      document.querySelectorAll('[data-action="share-pdf"]').forEach((btn) => {
+        btn.addEventListener('click', () => buildAndPresentPdf('share'));
+      });
+    }
+
+    // Boot Application
+    window.addEventListener('DOMContentLoaded', () => {
+      loadSavedState();
+      syncInputsFromState();
+      setupEventListeners();
+      renderAll();
+    });
+  </script>
+</body>
+</html>

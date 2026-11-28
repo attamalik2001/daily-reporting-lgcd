@@ -1,0 +1,92 @@
+@import "tailwindcss";
+
+@layer base {
+  body {
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+.font-mono-num {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(6, 95, 70, 0.04);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(4, 120, 87, 0.35);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(4, 120, 87, 0.6);
+}
+
+/* Fixed 16:9 1280x720 preview stage scaled dynamically */
+.slide-canvas-root {
+  width: 1280px;
+  height: 720px;
+  transform-origin: top left;
+}
+
+/* Mobile safe area padding for bottom bar */
+.pb-safe {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+/* Hidden on screen, shown only during Print / Save as PDF */
+#printSlidesContainer {
+  display: none;
+}
+
+/* Exact 16:9 Landscape Print CSS for reliable "Print / Save as PDF" */
+@media print {
+  @page {
+    size: 10in 5.625in;
+    margin: 0;
+  }
+  html,
+  body {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    width: 10in !important;
+    height: auto !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  #root > *:not(#printSlidesContainer) {
+    display: none !important;
+  }
+  #printSlidesContainer {
+    display: block !important;
+    width: 10in !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  .print-slide-page {
+    width: 10in !important;
+    height: 5.625in !important;
+    page-break-after: always !important;
+    break-after: page !important;
+    overflow: hidden !important;
+    position: relative !important;
+    background: #ffffff !important;
+    box-sizing: border-box !important;
+  }
+  .print-slide-page:last-child {
+    page-break-after: auto !important;
+    break-after: auto !important;
+  }
+}
