@@ -1,0 +1,312 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable Hardened Global Helpers
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isNonNegNumber(val) {
+      return (val is int || val is float) && val >= 0 && val <= 100000000;
+    }
+
+    function isBoundedStr(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    function isValidIsoDate(val) {
+      return val is string && val.size() == 10 && val.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function isValidGridLayout(val) {
+      return val in ['4x2', '3x2', '2x2', '5x2'];
+    }
+
+    function isValidFitMode(val) {
+      return val in ['contain', 'cover'];
+    }
+
+    // Entity 1: DailyReportConfig (no image fields allowed)
+    function isValidDailyReportConfig(data) {
+      let allowedKeys = [
+        'ownerId',
+        'initiativeHeader',
+        'departmentName',
+        'reportTitle',
+        'lgName',
+        'reportDateIso',
+        'prevYearLabel',
+        'prevYearVal',
+        'currYearLabel',
+        'currYearLabelAuto',
+        'currYearVal',
+        'manualOverride',
+        'manualTodayVal',
+        'todayCount',
+        'grandTotal',
+        'gridLayout',
+        'fitMode',
+        'updatedAt'
+      ];
+      return data.keys().hasAll(allowedKeys) &&
+        data.keys().hasOnly(allowedKeys) &&
+        isValidId(data.ownerId) &&
+        data.ownerId == request.auth.uid &&
+        isBoundedStr(data.initiativeHeader, 80) &&
+        isBoundedStr(data.departmentName, 120) &&
+        isBoundedStr(data.reportTitle, 120) &&
+        isBoundedStr(data.lgName, 120) &&
+        isValidIsoDate(data.reportDateIso) &&
+        isBoundedStr(data.prevYearLabel, 80) &&
+        isNonNegNumber(data.prevYearVal) &&
+        isBoundedStr(data.currYearLabel, 80) &&
+        data.currYearLabelAuto is bool &&
+        isNonNegNumber(data.currYearVal) &&
+        data.manualOverride is bool &&
+        isNonNegNumber(data.manualTodayVal) &&
+        isNonNegNumber(data.todayCount) &&
+        isNonNegNumber(data.grandTotal) &&
+        isValidGridLayout(data.gridLayout) &&
+        isValidFitMode(data.fitMode) &&
+        data.updatedAt == request.time;
+    }
+
+    // Entity 2: TehsilReportConfig (no image fields allowed)
+    function isValidTehsilReportConfig(data) {
+      let allowedKeys = [
+        'ownerId',
+        'initiativeHeader',
+        'departmentName',
+        'reportTitle',
+        'reportDateIso',
+        'prevYearLabel',
+        'currYearLabel',
+        'currYearLabelAuto',
+        'gridLayout',
+        'fitMode',
+        'jhangPrevYear',
+        'jhangCurrYear',
+        'jhangToday',
+        'jhangManualOverride',
+        'shorkotPrevYear',
+        'shorkotCurrYear',
+        'shorkotToday',
+        'shorkotManualOverride',
+        'ahmadPurSialPrevYear',
+        'ahmadPurSialCurrYear',
+        'ahmadPurSialToday',
+        'ahmadPurSialManualOverride',
+        'hazari18PrevYear',
+        'hazari18CurrYear',
+        'hazari18Today',
+        'hazari18ManualOverride',
+        'districtPrevYear',
+        'districtCurrYear',
+        'districtToday',
+        'districtGrandTotal',
+        'updatedAt'
+      ];
+      return data.keys().hasAll(allowedKeys) &&
+        data.keys().hasOnly(allowedKeys) &&
+        isValidId(data.ownerId) &&
+        data.ownerId == request.auth.uid &&
+        isBoundedStr(data.initiativeHeader, 80) &&
+        isBoundedStr(data.departmentName, 120) &&
+        isBoundedStr(data.reportTitle, 140) &&
+        isValidIsoDate(data.reportDateIso) &&
+        isBoundedStr(data.prevYearLabel, 80) &&
+        isBoundedStr(data.currYearLabel, 80) &&
+        data.currYearLabelAuto is bool &&
+        isValidGridLayout(data.gridLayout) &&
+        isValidFitMode(data.fitMode) &&
+        isNonNegNumber(data.jhangPrevYear) &&
+        isNonNegNumber(data.jhangCurrYear) &&
+        isNonNegNumber(data.jhangToday) &&
+        data.jhangManualOverride is bool &&
+        isNonNegNumber(data.shorkotPrevYear) &&
+        isNonNegNumber(data.shorkotCurrYear) &&
+        isNonNegNumber(data.shorkotToday) &&
+        data.shorkotManualOverride is bool &&
+        isNonNegNumber(data.ahmadPurSialPrevYear) &&
+        isNonNegNumber(data.ahmadPurSialCurrYear) &&
+        isNonNegNumber(data.ahmadPurSialToday) &&
+        data.ahmadPurSialManualOverride is bool &&
+        isNonNegNumber(data.hazari18PrevYear) &&
+        isNonNegNumber(data.hazari18CurrYear) &&
+        isNonNegNumber(data.hazari18Today) &&
+        data.hazari18ManualOverride is bool &&
+        isNonNegNumber(data.districtPrevYear) &&
+        isNonNegNumber(data.districtCurrYear) &&
+        isNonNegNumber(data.districtToday) &&
+        isNonNegNumber(data.districtGrandTotal) &&
+        data.updatedAt == request.time;
+    }
+
+    // Entity 3: DailyHistoryRecord (numeric summary ledger, no images)
+    function isValidDailyHistoryRecord(data) {
+      let allowedKeys = [
+        'ownerId',
+        'reportType',
+        'reportDateIso',
+        'title',
+        'lgOrDistrictName',
+        'prevYearVal',
+        'currYearVal',
+        'todayVal',
+        'grandTotal',
+        'tehsilBreakdownSummary',
+        'createdAt',
+        'updatedAt'
+      ];
+      return data.keys().hasAll(allowedKeys) &&
+        data.keys().hasOnly(allowedKeys) &&
+        isValidId(data.ownerId) &&
+        data.ownerId == request.auth.uid &&
+        data.reportType in ['single', 'tehsil'] &&
+        isValidIsoDate(data.reportDateIso) &&
+        isBoundedStr(data.title, 140) &&
+        isBoundedStr(data.lgOrDistrictName, 120) &&
+        isNonNegNumber(data.prevYearVal) &&
+        isNonNegNumber(data.currYearVal) &&
+        isNonNegNumber(data.todayVal) &&
+        isNonNegNumber(data.grandTotal) &&
+        isBoundedStr(data.tehsilBreakdownSummary, 300) &&
+        data.createdAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    match /users/{userId}/configs/{configId} {
+      allow get: if isValidId(userId) && isValidId(configId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isValidId(userId) && isValidId(configId) && isVerifiedOwner(userId) && (
+        (configId == 'dailyReport' && isValidDailyReportConfig(incoming())) ||
+        (configId == 'tehsilReport' && isValidTehsilReportConfig(incoming()))
+      );
+
+      allow update: if isValidId(userId) && isValidId(configId) && isVerifiedOwner(userId) && (
+        (
+          configId == 'dailyReport' &&
+          isValidDailyReportConfig(incoming()) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'initiativeHeader',
+            'departmentName',
+            'reportTitle',
+            'lgName',
+            'reportDateIso',
+            'prevYearLabel',
+            'prevYearVal',
+            'currYearLabel',
+            'currYearLabelAuto',
+            'currYearVal',
+            'manualOverride',
+            'manualTodayVal',
+            'todayCount',
+            'grandTotal',
+            'gridLayout',
+            'fitMode',
+            'updatedAt'
+          ])
+        ) ||
+        (
+          configId == 'tehsilReport' &&
+          isValidTehsilReportConfig(incoming()) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'initiativeHeader',
+            'departmentName',
+            'reportTitle',
+            'reportDateIso',
+            'prevYearLabel',
+            'currYearLabel',
+            'currYearLabelAuto',
+            'gridLayout',
+            'fitMode',
+            'jhangPrevYear',
+            'jhangCurrYear',
+            'jhangToday',
+            'jhangManualOverride',
+            'shorkotPrevYear',
+            'shorkotCurrYear',
+            'shorkotToday',
+            'shorkotManualOverride',
+            'ahmadPurSialPrevYear',
+            'ahmadPurSialCurrYear',
+            'ahmadPurSialToday',
+            'ahmadPurSialManualOverride',
+            'hazari18PrevYear',
+            'hazari18CurrYear',
+            'hazari18Today',
+            'hazari18ManualOverride',
+            'districtPrevYear',
+            'districtCurrYear',
+            'districtToday',
+            'districtGrandTotal',
+            'updatedAt'
+          ])
+        )
+      );
+
+      allow delete: if isValidId(userId) && isValidId(configId) && isVerifiedOwner(userId);
+    }
+
+    match /users/{userId}/dailyHistory/{recordId} {
+      allow get: if isValidId(userId) && isValidId(recordId) && isOwner(userId);
+      allow list: if isValidId(userId) && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isValidId(userId) && isValidId(recordId) && isVerifiedOwner(userId) &&
+        isValidDailyHistoryRecord(incoming()) &&
+        incoming().createdAt == request.time;
+
+      allow update: if isValidId(userId) && isValidId(recordId) && isVerifiedOwner(userId) &&
+        isValidDailyHistoryRecord(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'reportType',
+          'reportDateIso',
+          'title',
+          'lgOrDistrictName',
+          'prevYearVal',
+          'currYearVal',
+          'todayVal',
+          'grandTotal',
+          'tehsilBreakdownSummary',
+          'updatedAt'
+        ]);
+
+      allow delete: if isValidId(userId) && isValidId(recordId) && isVerifiedOwner(userId);
+    }
+  }
+}

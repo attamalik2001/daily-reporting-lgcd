@@ -3,12 +3,19 @@ import {
   ArrowRight,
   Building2,
   Calendar,
+  Database,
   Eye,
   FileText,
   Images,
   Layers,
+  Loader2,
+  LogIn,
+  LogOut,
+  RotateCcw,
   ShieldCheck,
+  Trash2,
 } from 'lucide-react';
+import { FirebaseDailyHistoryEntry } from '../utils/firebaseSync';
 import {
   GRID_SPECS,
   PhotoItem,
@@ -35,6 +42,17 @@ interface DashboardPageProps {
   totalSlidesCount: number;
   onOpenReport: (initialTab?: 'controls' | 'preview') => void;
   onOpenTehsilReport: () => void;
+  firebaseUserEmail: string | null;
+  firebaseUserName: string | null;
+  authReady: boolean;
+  firebaseSyncing: boolean;
+  lastCloudSyncLabel: string | null;
+  cloudHistory: FirebaseDailyHistoryEntry[];
+  onGoogleSignIn: () => void;
+  onGoogleSignOut: () => void;
+  onSaveAllToFirebase: () => void;
+  onRestoreHistoryEntry: (entry: FirebaseDailyHistoryEntry) => void;
+  onDeleteHistoryEntry: (recordId: string) => void;
 }
 
 export const DashboardPage: React.FC<DashboardPageProps> = ({
@@ -48,6 +66,17 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
   totalSlidesCount,
   onOpenReport,
   onOpenTehsilReport,
+  firebaseUserEmail,
+  firebaseUserName,
+  authReady,
+  firebaseSyncing,
+  lastCloudSyncLabel,
+  cloudHistory,
+  onGoogleSignIn,
+  onGoogleSignOut,
+  onSaveAllToFirebase,
+  onRestoreHistoryEntry,
+  onDeleteHistoryEntry,
 }) => {
   const dotDate = formatIsoToDotDate(state.reportDateIso);
   const spec = GRID_SPECS[state.gridLayout] || GRID_SPECS['4x2'];
@@ -376,6 +405,189 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
             </p>
           </div>
         </div>
+      </section>
+
+      {/* Firebase Cloud Database Card (Data Only — Pictures Stay Local) */}
+      <section className="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 sm:p-6">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-100">
+          <div className="flex items-start gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 flex items-center justify-center shrink-0">
+              <Database className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <h3 className="text-base sm:text-lg font-extrabold text-slate-900">
+                Firebase Cloud Database (Data Only)
+              </h3>
+              <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
+                Saves Daily Report &amp; Tehsil-Wise numeric counts, dates, and
+                headers to Firestore. Uploaded pictures stay on your device only.
+              </p>
+              {firebaseUserEmail && (
+                <p className="text-xs font-bold text-emerald-800 mt-1 truncate">
+                  Signed in as {firebaseUserName || firebaseUserEmail} (
+                  {firebaseUserEmail})
+                  {lastCloudSyncLabel ? ` · Last saved: ${lastCloudSyncLabel}` : ''}
+                </p>
+              )}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            {!authReady ? (
+              <div className="min-h-[44px] inline-flex items-center gap-2 px-4 py-2 rounded-2xl bg-slate-100 text-slate-600 text-xs font-bold">
+                <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                <span>Connecting Firebase...</span>
+              </div>
+            ) : !firebaseUserEmail ? (
+              <button
+                type="button"
+                onClick={onGoogleSignIn}
+                className="min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-2xl bg-emerald-700 hover:bg-emerald-600 text-white font-extrabold text-sm shadow-sm active:scale-[0.98] transition whitespace-nowrap"
+              >
+                <LogIn className="w-4 h-4 shrink-0" />
+                <span>Sign in with Google to Save</span>
+              </button>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  disabled={firebaseSyncing}
+                  onClick={onSaveAllToFirebase}
+                  className="min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-2xl bg-emerald-700 hover:bg-emerald-600 disabled:opacity-60 text-white font-extrabold text-sm shadow-sm active:scale-[0.98] transition whitespace-nowrap"
+                >
+                  {firebaseSyncing ? (
+                    <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                  ) : (
+                    <Database className="w-4 h-4 shrink-0" />
+                  )}
+                  <span>
+                    {firebaseSyncing
+                      ? 'Saving Data...'
+                      : 'Save Data to Firebase'}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={onGoogleSignOut}
+                  className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 font-bold text-xs transition whitespace-nowrap"
+                >
+                  <LogOut className="w-4 h-4 shrink-0" />
+                  <span>Sign Out</span>
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+
+        {/* Saved Firebase Daily History Ledger */}
+        {firebaseUserEmail ? (
+          <div className="mt-4">
+            <div className="flex items-center justify-between gap-2 mb-2.5">
+              <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-600">
+                Saved Firebase Report Records ({cloudHistory.length})
+              </h4>
+              <span className="text-[11px] font-semibold text-slate-500">
+                Numeric totals &amp; dates only
+              </span>
+            </div>
+
+            {cloudHistory.length === 0 ? (
+              <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 text-xs text-slate-600 text-center">
+                No records saved to Firebase yet. Tap{' '}
+                <span className="font-bold text-slate-800">
+                  Save Data to Firebase
+                </span>{' '}
+                above to back up your current Daily &amp; Tehsil-Wise counts.
+              </div>
+            ) : (
+              <div className="overflow-x-auto rounded-2xl border border-slate-200">
+                <table className="w-full min-w-[640px] border-collapse text-xs">
+                  <thead>
+                    <tr className="bg-slate-50 border-b border-slate-200 text-slate-600">
+                      <th className="py-2.5 px-3 text-left font-bold">Date</th>
+                      <th className="py-2.5 px-3 text-left font-bold">Report</th>
+                      <th className="py-2.5 px-3 text-right font-bold">
+                        Prev Year
+                      </th>
+                      <th className="py-2.5 px-3 text-right font-bold">
+                        Curr Prior
+                      </th>
+                      <th className="py-2.5 px-3 text-right font-bold text-emerald-800">
+                        Today
+                      </th>
+                      <th className="py-2.5 px-3 text-right font-extrabold text-slate-900">
+                        Grand Total
+                      </th>
+                      <th className="py-2.5 px-3 text-right font-bold">
+                        Actions
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {cloudHistory.map((entry) => (
+                      <tr key={entry.id} className="hover:bg-slate-50/80">
+                        <td className="py-2.5 px-3 font-bold text-slate-900 tabular-nums whitespace-nowrap">
+                          {formatIsoToDotDate(entry.reportDateIso)}
+                        </td>
+                        <td className="py-2.5 px-3">
+                          <div className="font-extrabold text-slate-900">
+                            {entry.reportType === 'tehsil'
+                              ? 'Tehsil-Wise District Jhang'
+                              : entry.lgOrDistrictName || entry.title}
+                          </div>
+                          {entry.tehsilBreakdownSummary && (
+                            <div className="text-[11px] text-slate-500 truncate max-w-xs">
+                              {entry.tehsilBreakdownSummary}
+                            </div>
+                          )}
+                        </td>
+                        <td className="py-2.5 px-3 text-right font-semibold text-slate-700 tabular-nums">
+                          {entry.prevYearVal.toLocaleString()}
+                        </td>
+                        <td className="py-2.5 px-3 text-right font-semibold text-slate-700 tabular-nums">
+                          {entry.currYearVal.toLocaleString()}
+                        </td>
+                        <td className="py-2.5 px-3 text-right font-extrabold text-emerald-700 tabular-nums">
+                          {entry.todayVal.toLocaleString()}
+                        </td>
+                        <td className="py-2.5 px-3 text-right font-black text-slate-900 tabular-nums">
+                          {entry.grandTotal.toLocaleString()}
+                        </td>
+                        <td className="py-2.5 px-3 text-right whitespace-nowrap">
+                          <div className="inline-flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => onRestoreHistoryEntry(entry)}
+                              className="min-h-[32px] inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold text-[11px] transition"
+                            >
+                              <RotateCcw className="w-3 h-3 shrink-0" />
+                              Load
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => onDeleteHistoryEntry(entry.id)}
+                              aria-label={`Delete ${entry.reportDateIso} record`}
+                              className="min-h-[32px] min-w-[32px] inline-flex items-center justify-center rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        ) : (
+          <p className="mt-3 text-xs text-slate-500">
+            Sign in with your Google account to sync your daily &amp; Tehsil-wise
+            counts across devices while keeping field photos private on this
+            device.
+          </p>
+        )}
       </section>
     </main>
   );

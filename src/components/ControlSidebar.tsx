@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import {
   CloudUpload,
   Copy,
+  Database,
   FileSpreadsheet,
   Image as ImageIcon,
   Loader2,
@@ -46,6 +47,9 @@ interface ControlSidebarProps {
   onOpenRollover: () => void;
   onUploadBranding: (key: keyof BrandingAssets, file: File | undefined) => void;
   onResetBranding: (key: keyof BrandingAssets) => void;
+  firebaseSignedIn: boolean;
+  firebaseSyncing: boolean;
+  onSaveDailyToFirebase: () => void;
 }
 
 export const ControlSidebar: React.FC<ControlSidebarProps> = ({
@@ -68,6 +72,9 @@ export const ControlSidebar: React.FC<ControlSidebarProps> = ({
   onOpenRollover,
   onUploadBranding,
   onResetBranding,
+  firebaseSignedIn,
+  firebaseSyncing,
+  onSaveDailyToFirebase,
 }) => {
   const [isDragging, setIsDragging] = useState(false);
   const dotDate = formatIsoToDotDate(state.reportDateIso);
@@ -470,6 +477,26 @@ export const ControlSidebar: React.FC<ControlSidebarProps> = ({
               />
             </div>
           </div>
+
+          <button
+            type="button"
+            disabled={firebaseSyncing}
+            onClick={onSaveDailyToFirebase}
+            className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-60 text-white text-xs font-extrabold transition"
+          >
+            {firebaseSyncing ? (
+              <Loader2 className="w-4 h-4 animate-spin text-amber-300 shrink-0" />
+            ) : (
+              <Database className="w-4 h-4 text-amber-300 shrink-0" />
+            )}
+            <span>
+              {firebaseSyncing
+                ? 'Saving Data to Firebase...'
+                : firebaseSignedIn
+                ? 'Save Report Data to Firebase (No Pictures)'
+                : 'Sign In & Save Data to Firebase'}
+            </span>
+          </button>
         </div>
       </section>
 

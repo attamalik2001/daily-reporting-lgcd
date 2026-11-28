@@ -1,0 +1,281 @@
+{
+  "entities": {
+    "DailyReportConfig": {
+      "title": "DailyReportConfig",
+      "description": "Numeric and header configuration for the LG&CD District Jhang Daily Report (no image payloads).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the report owner.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "initiativeHeader": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "departmentName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "reportTitle": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "lgName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "reportDateIso": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "maxLength": 10,
+          "minLength": 10
+        },
+        "prevYearLabel": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "prevYearVal": {
+          "type": "number"
+        },
+        "currYearLabel": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "currYearLabelAuto": {
+          "type": "boolean"
+        },
+        "currYearVal": {
+          "type": "number"
+        },
+        "manualOverride": {
+          "type": "boolean"
+        },
+        "manualTodayVal": {
+          "type": "number"
+        },
+        "todayCount": {
+          "type": "number"
+        },
+        "grandTotal": {
+          "type": "number"
+        },
+        "gridLayout": {
+          "type": "string",
+          "enum": ["4x2", "3x2", "2x2", "5x2"],
+          "maxLength": 10
+        },
+        "fitMode": {
+          "type": "string",
+          "enum": ["contain", "cover"],
+          "maxLength": 10
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "initiativeHeader",
+        "departmentName",
+        "reportTitle",
+        "lgName",
+        "reportDateIso",
+        "prevYearLabel",
+        "prevYearVal",
+        "currYearLabel",
+        "currYearLabelAuto",
+        "currYearVal",
+        "manualOverride",
+        "manualTodayVal",
+        "todayCount",
+        "grandTotal",
+        "gridLayout",
+        "fitMode",
+        "updatedAt"
+      ]
+    },
+    "TehsilReportConfig": {
+      "title": "TehsilReportConfig",
+      "description": "Tehsil-wise (Jhang, Shorkot, Ahmad Pur Sial, 18-Hazari) and District Jhang Total numeric data (no image payloads).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "initiativeHeader": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "departmentName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "reportTitle": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "reportDateIso": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "maxLength": 10,
+          "minLength": 10
+        },
+        "prevYearLabel": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "currYearLabel": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "currYearLabelAuto": {
+          "type": "boolean"
+        },
+        "gridLayout": {
+          "type": "string",
+          "enum": ["4x2", "3x2", "2x2", "5x2"],
+          "maxLength": 10
+        },
+        "fitMode": {
+          "type": "string",
+          "enum": ["contain", "cover"],
+          "maxLength": 10
+        },
+        "jhangPrevYear": { "type": "number" },
+        "jhangCurrYear": { "type": "number" },
+        "jhangToday": { "type": "number" },
+        "jhangManualOverride": { "type": "boolean" },
+        "shorkotPrevYear": { "type": "number" },
+        "shorkotCurrYear": { "type": "number" },
+        "shorkotToday": { "type": "number" },
+        "shorkotManualOverride": { "type": "boolean" },
+        "ahmadPurSialPrevYear": { "type": "number" },
+        "ahmadPurSialCurrYear": { "type": "number" },
+        "ahmadPurSialToday": { "type": "number" },
+        "ahmadPurSialManualOverride": { "type": "boolean" },
+        "hazari18PrevYear": { "type": "number" },
+        "hazari18CurrYear": { "type": "number" },
+        "hazari18Today": { "type": "number" },
+        "hazari18ManualOverride": { "type": "boolean" },
+        "districtPrevYear": { "type": "number" },
+        "districtCurrYear": { "type": "number" },
+        "districtToday": { "type": "number" },
+        "districtGrandTotal": { "type": "number" },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "initiativeHeader",
+        "departmentName",
+        "reportTitle",
+        "reportDateIso",
+        "prevYearLabel",
+        "currYearLabel",
+        "currYearLabelAuto",
+        "gridLayout",
+        "fitMode",
+        "jhangPrevYear",
+        "jhangCurrYear",
+        "jhangToday",
+        "jhangManualOverride",
+        "shorkotPrevYear",
+        "shorkotCurrYear",
+        "shorkotToday",
+        "shorkotManualOverride",
+        "ahmadPurSialPrevYear",
+        "ahmadPurSialCurrYear",
+        "ahmadPurSialToday",
+        "ahmadPurSialManualOverride",
+        "hazari18PrevYear",
+        "hazari18CurrYear",
+        "hazari18Today",
+        "hazari18ManualOverride",
+        "districtPrevYear",
+        "districtCurrYear",
+        "districtToday",
+        "districtGrandTotal",
+        "updatedAt"
+      ]
+    },
+    "DailyHistoryRecord": {
+      "title": "DailyHistoryRecord",
+      "description": "Saved daily or tehsil-wise summary ledger entry stored in Firebase without images.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "reportType": {
+          "type": "string",
+          "enum": ["single", "tehsil"],
+          "maxLength": 16
+        },
+        "reportDateIso": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "maxLength": 10,
+          "minLength": 10
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "lgOrDistrictName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "prevYearVal": { "type": "number" },
+        "currYearVal": { "type": "number" },
+        "todayVal": { "type": "number" },
+        "grandTotal": { "type": "number" },
+        "tehsilBreakdownSummary": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "reportType",
+        "reportDateIso",
+        "title",
+        "lgOrDistrictName",
+        "prevYearVal",
+        "currYearVal",
+        "todayVal",
+        "grandTotal",
+        "tehsilBreakdownSummary",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/configs/{configId}": {
+      "schema": { "$ref": "#/entities/DailyReportConfig" },
+      "description": "User-scoped configuration documents (`dailyReport` and `tehsilReport`) storing numeric counts and headers only (no photos)."
+    },
+    "/users/{userId}/dailyHistory/{recordId}": {
+      "schema": { "$ref": "#/entities/DailyHistoryRecord" },
+      "description": "User-scoped history snapshots of Daily and Tehsil-Wise numeric totals (no photos)."
+    }
+  }
+}

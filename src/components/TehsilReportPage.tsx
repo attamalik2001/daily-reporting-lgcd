@@ -6,6 +6,7 @@ import {
   ChevronRight,
   CloudUpload,
   Copy,
+  Database,
   Download,
   FileDown,
   Loader2,
@@ -65,6 +66,9 @@ interface TehsilReportPageProps {
   onExportPdf: () => void;
   onSharePptx: () => void;
   onSharePdf: () => void;
+  firebaseSignedIn: boolean;
+  firebaseSyncing: boolean;
+  onSaveTehsilToFirebase: () => void;
 }
 
 export const TehsilReportPage: React.FC<TehsilReportPageProps> = ({
@@ -91,6 +95,9 @@ export const TehsilReportPage: React.FC<TehsilReportPageProps> = ({
   onExportPdf,
   onSharePptx,
   onSharePdf,
+  firebaseSignedIn,
+  firebaseSyncing,
+  onSaveTehsilToFirebase,
 }) => {
   const [mobileTab, setMobileTab] = useState<MobileTab>('controls');
   const [currentSlideIndex, setCurrentSlideIndex] = useState(0);
@@ -593,6 +600,26 @@ export const TehsilReportPage: React.FC<TehsilReportPageProps> = ({
                 <span>Roll Over Day</span>
               </button>
             </div>
+
+            <button
+              type="button"
+              disabled={firebaseSyncing}
+              onClick={onSaveTehsilToFirebase}
+              className="mt-2.5 w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-60 text-white text-xs font-extrabold transition"
+            >
+              {firebaseSyncing ? (
+                <Loader2 className="w-4 h-4 animate-spin text-amber-300 shrink-0" />
+              ) : (
+                <Database className="w-4 h-4 text-amber-300 shrink-0" />
+              )}
+              <span>
+                {firebaseSyncing
+                  ? 'Saving Tehsil Data to Firebase...'
+                  : firebaseSignedIn
+                  ? 'Save Tehsil Data to Firebase (No Pictures)'
+                  : 'Sign In & Save Tehsil Data to Firebase'}
+              </span>
+            </button>
           </section>
 
           {/* 2. Period Labels, Report Date & Headers */}
@@ -934,11 +961,10 @@ export const TehsilReportPage: React.FC<TehsilReportPageProps> = ({
             </div>
 
             <div className="overflow-x-auto rounded-2xl border border-slate-200">
-              <table className="w-full min-w-[580px] border-collapse text-xs sm:text-sm">
+              <table className="w-full min-w-[540px] border-collapse text-xs sm:text-sm">
                 <thead>
                   <tr className="bg-slate-50 border-b border-slate-200 text-slate-600">
                     <th className="py-3 px-3 text-left font-bold">Tehsil</th>
-                    <th className="py-3 px-3 text-right font-bold">Pictures</th>
                     <th className="py-3 px-3 text-right font-bold">
                       {state.prevYearLabel}
                     </th>
@@ -959,9 +985,6 @@ export const TehsilReportPage: React.FC<TehsilReportPageProps> = ({
                       <td className="py-3 px-3 font-extrabold text-slate-900">
                         Tehsil {row.name}
                       </td>
-                      <td className="py-3 px-3 text-right font-semibold text-slate-600 tabular-nums">
-                        {row.photoCount}
-                      </td>
                       <td className="py-3 px-3 text-right font-semibold text-slate-700 tabular-nums">
                         {row.prevYearVal.toLocaleString()}
                       </td>
@@ -978,9 +1001,6 @@ export const TehsilReportPage: React.FC<TehsilReportPageProps> = ({
                   ))}
                   <tr className="bg-emerald-900 text-white font-black">
                     <td className="py-3.5 px-3">District Jhang Total</td>
-                    <td className="py-3.5 px-3 text-right tabular-nums">
-                      {summary.districtPhotosCount.toLocaleString()}
-                    </td>
                     <td className="py-3.5 px-3 text-right tabular-nums">
                       {summary.districtPrevYear.toLocaleString()}
                     </td>

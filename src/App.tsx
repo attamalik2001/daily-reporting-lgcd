@@ -1,11 +1,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  User,
+  onAuthStateChanged,
+  signInWithPopup,
+  signOut,
+} from 'firebase/auth';
+import {
   ArrowLeft,
   Download,
   FileDown,
   Presentation,
   Share2,
 } from 'lucide-react';
+import { auth, googleProvider } from './firebase';
 import { ControlSidebar } from './components/ControlSidebar';
 import { DashboardPage } from './components/DashboardPage';
 import {
@@ -67,6 +74,15 @@ import {
   loadBrandingFromIndexedDb,
   saveBrandingToIndexedDb,
 } from './utils/brandingDb';
+import {
+  FirebaseDailyHistoryEntry,
+  deleteHistoryRecordFromFirestore,
+  loadCloudReportsOnce,
+  saveDailyReportToFirestore,
+  saveHistoryRecordToFirestore,
+  saveTehsilReportToFirestore,
+  subscribeDailyHistory,
+} from './utils/firebaseSync';
 
 function createInitialState(): ReportState {
   const defaultIsoDate = getTodayIsoDate();
@@ -170,6 +186,14 @@ export default function App() {
   const [highlightDownload, setHighlightDownload] = useState(false);
   const [rolloverOpen, setRolloverOpen] = useState(false);
   const [clearPhotosOpen, setClearPhotosOpen] = useState(false);
+
+  const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [firebaseSyncing, setFirebaseSyncing] = useState(false);
+  const [cloudHistory, setCloudHistory] = useState<FirebaseDailyHistoryEntry[]>([]);
+  const [lastCloudSyncLabel, setLastCloudSyncLabel] = useState<string | null>(
+    null
+  );
 
   const objectUrlTimerRef = useRef<number | null>(null);
   const activeObjectUrlRef = useRef<string | null>(null);
@@ -290,6 +314,185 @@ export default function App() {
       }
     },
     [showToast]
+  );
+
+  useEffect(() => {
+    let unsubHistory: (() => void) | null = null;
+    let active = true;
+
+    const unsubAuth = onAuthStateChanged(auth, async (user) => {
+      if (!active) return;
+      if (unsubHistory) {
+        unsubHistory();
+        unsubHistory = null;
+      }
+
+      setFirebaseUser(user);
+      setAuthReady(true);
+
+      if (!user) {
+        setCloudHistory([]);
+        return;
+      }
+
+      try {
+        const { dailyConfig, tehsilConfig } = await loadCloudReportsOnce(
+          user.uid
+        );
+        if (!active) return;
+
+        if (dailyConfig) {
+          setState((prev) => {
+            const next: ReportState = {
+              ...prev,
+              initiativeHeader: dailyConfig.initiativeHeader,
+              departmentName: dailyConfig.departmentName,
+              reportTitle: dailyConfig.reportTitle,
+              lgName: dailyConfig.lgName,
+              reportDateIso: dailyConfig.reportDateIso,
+              prevYearLabel: dailyConfig.prevYearLabel,
+              prevYearVal: dailyConfig.prevYearVal,
+              currYearLabel: dailyConfig.currYearLabel,
+              currYearLabelAuto: dailyConfig.currYearLabelAuto,
+              currYearVal: dailyConfig.currYearVal,
+              manualOverride: dailyConfig.manualOverride,
+              manualTodayVal: dailyConfig.manualTodayVal,
+              gridLayout: dailyConfig.gridLayout,
+              fitMode: dailyConfig.fitMode,
+            };
+            saveConfigToStorage(next);
+            return next;
+          });
+        }
+
+        if (tehsilConfig) {
+          setTehsilState((prev) => {
+            const next: TehsilReportState = {
+              ...prev,
+              ...tehsilConfig,
+            };
+            saveTehsilToStorage(next);
+            return next;
+          });
+        }
+      } catch (err) {
+        console.warn('Cloud load warning:', err);
+      }
+
+      unsubHistory = subscribeDailyHistory(
+        user.uid,
+        (records) => {
+          if (active) setCloudHistory(records);
+        },
+        (err) => {
+          console.warn('History listener warning:', err);
+        }
+      );
+    });
+
+    return () => {
+      active = false;
+      unsubAuth();
+      if (unsubHistory) unsubHistory();
+    };
+  }, [saveConfigToStorage, saveTehsilToStorage]);
+
+  const ensureFirebaseUser = useCallback(async (): Promise<User | null> => {
+    if (firebaseUser) return firebaseUser;
+    try {
+      const cred = await signInWithPopup(auth, googleProvider);
+      showToast(
+        `Signed in as ${cred.user.displayName || cred.user.email || 'User'}`,
+        'success'
+      );
+      return cred.user;
+    } catch (err: unknown) {
+      const code =
+        typeof err === 'object' && err !== null && 'code' in err
+          ? String((err as { code?: unknown }).code)
+          : '';
+      if (code !== 'auth/popup-closed-by-user') {
+        showToast('Google Sign-In could not complete. Please try again.', 'error');
+      }
+      return null;
+    }
+  }, [firebaseUser, showToast]);
+
+  const handleGoogleSignIn = useCallback(async () => {
+    await ensureFirebaseUser();
+  }, [ensureFirebaseUser]);
+
+  const handleGoogleSignOut = useCallback(async () => {
+    try {
+      await signOut(auth);
+      setCloudHistory([]);
+      setLastCloudSyncLabel(null);
+      showToast('Signed out from Firebase.', 'info');
+    } catch {
+      showToast('Could not sign out right now.', 'error');
+    }
+  }, [showToast]);
+
+  const syncDailyOnlyToCloud = useCallback(
+    async (
+      uid: string,
+      targetState: ReportState,
+      targetTodayCount: number,
+      targetGrandTotal: number
+    ) => {
+      await saveDailyReportToFirestore(
+        uid,
+        targetState,
+        targetTodayCount,
+        targetGrandTotal
+      );
+      await saveHistoryRecordToFirestore(uid, {
+        reportType: 'single',
+        reportDateIso: targetState.reportDateIso,
+        title: targetState.reportTitle,
+        lgOrDistrictName: targetState.lgName,
+        prevYearVal: targetState.prevYearVal,
+        currYearVal: targetState.currYearVal,
+        todayVal: targetTodayCount,
+        grandTotal: targetGrandTotal,
+        tehsilBreakdownSummary: '',
+      });
+    },
+    []
+  );
+
+  const syncTehsilOnlyToCloud = useCallback(
+    async (
+      uid: string,
+      targetTehsilState: TehsilReportState,
+      targetTehsilPhotos: TehsilPhotosMap
+    ) => {
+      const summary = computeTehsilSummary(
+        targetTehsilState.tehsils,
+        targetTehsilPhotos
+      );
+      const breakdown = summary.rows
+        .map((r) => `${r.name}: ${r.effectiveTodayVal.toLocaleString()}`)
+        .join(' · ');
+
+      await saveTehsilReportToFirestore(
+        uid,
+        targetTehsilState,
+        targetTehsilPhotos
+      );
+      await saveHistoryRecordToFirestore(uid, {
+        reportType: 'tehsil',
+        reportDateIso: targetTehsilState.reportDateIso,
+        title: targetTehsilState.reportTitle,
+        lgOrDistrictName: 'District Jhang (4 Tehsils)',
+        prevYearVal: summary.districtPrevYear,
+        currYearVal: summary.districtCurrYear,
+        todayVal: summary.districtToday,
+        grandTotal: summary.districtGrandTotal,
+        tehsilBreakdownSummary: `${breakdown} (Today)`,
+      });
+    },
+    []
   );
 
   const saveBrandingToStorage = useCallback(
@@ -494,33 +697,65 @@ export default function App() {
     if (saveConfigToStorage(state)) {
       showToast('Settings and counts saved!', 'success');
     }
+    if (firebaseUser) {
+      void syncDailyOnlyToCloud(
+        firebaseUser.uid,
+        state,
+        todayCount,
+        grandTotal
+      ).then(() => setLastCloudSyncLabel(new Date().toLocaleTimeString()));
+    }
     setRolloverOpen(false);
-  }, [saveConfigToStorage, showToast, state]);
+  }, [
+    firebaseUser,
+    grandTotal,
+    saveConfigToStorage,
+    showToast,
+    state,
+    syncDailyOnlyToCloud,
+    todayCount,
+  ]);
 
   const handleRollOverConfirm = useCallback(() => {
     const todayC = todayCount;
-    setState((prev) => {
-      const nextIso = addOneDayIso(prev.reportDateIso);
-      const nextState: ReportState = {
-        ...prev,
-        currYearVal: (Number(prev.currYearVal) || 0) + todayC,
-        manualOverride: false,
-        manualTodayVal: 0,
-        reportDateIso: nextIso,
-        currYearLabelAuto: true,
-        currYearLabel: computeYesterdayPeriodLabel(nextIso),
-      };
-      saveConfigToStorage(nextState);
-      showToast(
-        `Rolled over +${todayC} into Current Year total (${nextState.currYearVal})!`,
-        'success'
-      );
-      return nextState;
-    });
+    const nextIso = addOneDayIso(state.reportDateIso);
+    const nextState: ReportState = {
+      ...state,
+      currYearVal: (Number(state.currYearVal) || 0) + todayC,
+      manualOverride: false,
+      manualTodayVal: 0,
+      reportDateIso: nextIso,
+      currYearLabelAuto: true,
+      currYearLabel: computeYesterdayPeriodLabel(nextIso),
+    };
+    setState(nextState);
+    saveConfigToStorage(nextState);
+    showToast(
+      `Rolled over +${todayC} into Current Year total (${nextState.currYearVal})!`,
+      'success'
+    );
+    if (firebaseUser) {
+      const nextGrandTotal =
+        (Number(nextState.prevYearVal) || 0) +
+        (Number(nextState.currYearVal) || 0);
+      void syncDailyOnlyToCloud(
+        firebaseUser.uid,
+        nextState,
+        0,
+        nextGrandTotal
+      ).then(() => setLastCloudSyncLabel(new Date().toLocaleTimeString()));
+    }
     setPhotos([]);
     setCurrentSlideIndex(0);
     setRolloverOpen(false);
-  }, [saveConfigToStorage, showToast, todayCount]);
+  }, [
+    firebaseUser,
+    saveConfigToStorage,
+    showToast,
+    state,
+    syncDailyOnlyToCloud,
+    todayCount,
+  ]);
 
   const handleUpdateTehsilField = useCallback(
     <K extends keyof TehsilReportState>(
@@ -746,37 +981,214 @@ export default function App() {
     if (saveTehsilToStorage(tehsilState)) {
       showToast('Tehsil-wise report counts saved!', 'success');
     }
-  }, [saveTehsilToStorage, showToast, tehsilState]);
+    if (firebaseUser) {
+      void syncTehsilOnlyToCloud(
+        firebaseUser.uid,
+        tehsilState,
+        tehsilPhotos
+      ).then(() => setLastCloudSyncLabel(new Date().toLocaleTimeString()));
+    }
+  }, [
+    firebaseUser,
+    saveTehsilToStorage,
+    showToast,
+    syncTehsilOnlyToCloud,
+    tehsilPhotos,
+    tehsilState,
+  ]);
 
   const handleRollOverTehsilDay = useCallback(() => {
     const summary = computeTehsilSummary(tehsilState.tehsils, tehsilPhotos);
-    setTehsilState((prev) => {
-      const nextIso = addOneDayIso(prev.reportDateIso);
-      const next: TehsilReportState = {
-        ...prev,
-        reportDateIso: nextIso,
-        currYearLabelAuto: true,
-        currYearLabel: computeYesterdayPeriodLabel(nextIso),
-        tehsils: prev.tehsils.map((t) => {
-          const rowSum = summary.rows.find((r) => r.id === t.id);
-          const todayVal = rowSum ? rowSum.effectiveTodayVal : 0;
-          return {
-            ...t,
-            currYearVal: (Number(t.currYearVal) || 0) + todayVal,
-            todayVal: 0,
-            manualOverride: false,
-          };
-        }),
-      };
-      saveTehsilToStorage(next);
-      return next;
-    });
-    setTehsilPhotos(createEmptyTehsilPhotosMap());
+    const nextIso = addOneDayIso(tehsilState.reportDateIso);
+    const next: TehsilReportState = {
+      ...tehsilState,
+      reportDateIso: nextIso,
+      currYearLabelAuto: true,
+      currYearLabel: computeYesterdayPeriodLabel(nextIso),
+      tehsils: tehsilState.tehsils.map((t) => {
+        const rowSum = summary.rows.find((r) => r.id === t.id);
+        const tVal = rowSum ? rowSum.effectiveTodayVal : 0;
+        return {
+          ...t,
+          currYearVal: (Number(t.currYearVal) || 0) + tVal,
+          todayVal: 0,
+          manualOverride: false,
+        };
+      }),
+    };
+    const emptyPhotos = createEmptyTehsilPhotosMap();
+    setTehsilState(next);
+    saveTehsilToStorage(next);
+    setTehsilPhotos(emptyPhotos);
     showToast(
       `Rolled over +${summary.districtToday.toLocaleString()} across District Jhang!`,
       'success'
     );
-  }, [saveTehsilToStorage, showToast, tehsilPhotos, tehsilState.tehsils]);
+    if (firebaseUser) {
+      void syncTehsilOnlyToCloud(firebaseUser.uid, next, emptyPhotos).then(() =>
+        setLastCloudSyncLabel(new Date().toLocaleTimeString())
+      );
+    }
+  }, [
+    firebaseUser,
+    saveTehsilToStorage,
+    showToast,
+    syncTehsilOnlyToCloud,
+    tehsilPhotos,
+    tehsilState,
+  ]);
+
+  const handleSaveDailyToFirebase = useCallback(async () => {
+    const user = await ensureFirebaseUser();
+    if (!user) return;
+    setFirebaseSyncing(true);
+    try {
+      saveConfigToStorage(state);
+      await syncDailyOnlyToCloud(user.uid, state, todayCount, grandTotal);
+      setLastCloudSyncLabel(new Date().toLocaleTimeString());
+      showToast(
+        'Daily Report data saved to Firebase (pictures excluded)!',
+        'success'
+      );
+    } catch {
+      showToast('Failed to save Daily Report data to Firebase.', 'error');
+    } finally {
+      setFirebaseSyncing(false);
+    }
+  }, [
+    ensureFirebaseUser,
+    grandTotal,
+    saveConfigToStorage,
+    showToast,
+    state,
+    syncDailyOnlyToCloud,
+    todayCount,
+  ]);
+
+  const handleSaveTehsilToFirebase = useCallback(async () => {
+    const user = await ensureFirebaseUser();
+    if (!user) return;
+    setFirebaseSyncing(true);
+    try {
+      saveTehsilToStorage(tehsilState);
+      await syncTehsilOnlyToCloud(user.uid, tehsilState, tehsilPhotos);
+      setLastCloudSyncLabel(new Date().toLocaleTimeString());
+      showToast(
+        'Tehsil-Wise data saved to Firebase (pictures excluded)!',
+        'success'
+      );
+    } catch {
+      showToast('Failed to save Tehsil-Wise data to Firebase.', 'error');
+    } finally {
+      setFirebaseSyncing(false);
+    }
+  }, [
+    ensureFirebaseUser,
+    saveTehsilToStorage,
+    showToast,
+    syncTehsilOnlyToCloud,
+    tehsilPhotos,
+    tehsilState,
+  ]);
+
+  const handleSaveAllToFirebase = useCallback(async () => {
+    const user = await ensureFirebaseUser();
+    if (!user) return;
+    setFirebaseSyncing(true);
+    try {
+      saveConfigToStorage(state);
+      saveTehsilToStorage(tehsilState);
+      await Promise.all([
+        syncDailyOnlyToCloud(user.uid, state, todayCount, grandTotal),
+        syncTehsilOnlyToCloud(user.uid, tehsilState, tehsilPhotos),
+      ]);
+      setLastCloudSyncLabel(new Date().toLocaleTimeString());
+      showToast(
+        'Daily & Tehsil-Wise data saved to Firebase (pictures excluded)!',
+        'success'
+      );
+    } catch {
+      showToast('Failed to save data to Firebase.', 'error');
+    } finally {
+      setFirebaseSyncing(false);
+    }
+  }, [
+    ensureFirebaseUser,
+    grandTotal,
+    saveConfigToStorage,
+    saveTehsilToStorage,
+    showToast,
+    state,
+    syncDailyOnlyToCloud,
+    syncTehsilOnlyToCloud,
+    tehsilPhotos,
+    tehsilState,
+    todayCount,
+  ]);
+
+  const handleDeleteHistoryEntry = useCallback(
+    async (recordId: string) => {
+      if (!firebaseUser) return;
+      try {
+        await deleteHistoryRecordFromFirestore(firebaseUser.uid, recordId);
+        showToast('Removed record from Firebase.', 'info');
+      } catch {
+        showToast('Could not delete record.', 'error');
+      }
+    },
+    [firebaseUser, showToast]
+  );
+
+  const handleRestoreHistoryEntry = useCallback(
+    (entry: FirebaseDailyHistoryEntry) => {
+      if (entry.reportType === 'tehsil') {
+        setTehsilState((prev) => {
+          const next: TehsilReportState = {
+            ...prev,
+            reportDateIso: entry.reportDateIso,
+            reportTitle: entry.title || prev.reportTitle,
+            currYearLabel: prev.currYearLabelAuto
+              ? computeYesterdayPeriodLabel(entry.reportDateIso)
+              : prev.currYearLabel,
+          };
+          saveTehsilToStorage(next);
+          return next;
+        });
+        setActivePage('tehsil');
+        showToast(
+          `Loaded Tehsil-Wise date ${formatIsoToDotDate(entry.reportDateIso)}.`,
+          'info'
+        );
+      } else {
+        setState((prev) => {
+          const next: ReportState = {
+            ...prev,
+            reportDateIso: entry.reportDateIso,
+            reportTitle: entry.title || prev.reportTitle,
+            lgName: entry.lgOrDistrictName || prev.lgName,
+            prevYearVal: entry.prevYearVal,
+            currYearVal: entry.currYearVal,
+            manualOverride: entry.todayVal > 0 && photos.length === 0,
+            manualTodayVal: entry.todayVal,
+            currYearLabel: prev.currYearLabelAuto
+              ? computeYesterdayPeriodLabel(entry.reportDateIso)
+              : prev.currYearLabel,
+          };
+          saveConfigToStorage(next);
+          return next;
+        });
+        setActivePage('report');
+        showToast(
+          `Loaded Daily Report counts for ${formatIsoToDotDate(
+            entry.reportDateIso
+          )}.`,
+          'success'
+        );
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [photos.length, saveConfigToStorage, saveTehsilToStorage, showToast]
+  );
 
   const prepareAndOpenSheet = useCallback(
     async (
@@ -1176,6 +1588,17 @@ export default function App() {
             setActivePage('tehsil');
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
+          firebaseUserEmail={firebaseUser?.email ?? null}
+          firebaseUserName={firebaseUser?.displayName ?? null}
+          authReady={authReady}
+          firebaseSyncing={firebaseSyncing}
+          lastCloudSyncLabel={lastCloudSyncLabel}
+          cloudHistory={cloudHistory}
+          onGoogleSignIn={handleGoogleSignIn}
+          onGoogleSignOut={handleGoogleSignOut}
+          onSaveAllToFirebase={handleSaveAllToFirebase}
+          onRestoreHistoryEntry={handleRestoreHistoryEntry}
+          onDeleteHistoryEntry={handleDeleteHistoryEntry}
         />
       ) : activePage === 'tehsil' ? (
         <TehsilReportPage
@@ -1202,6 +1625,9 @@ export default function App() {
           onExportPdf={() => runTehsilPdfExport('export')}
           onSharePptx={() => runTehsilPptxExport('share')}
           onSharePdf={() => runTehsilPdfExport('share')}
+          firebaseSignedIn={Boolean(firebaseUser)}
+          firebaseSyncing={firebaseSyncing}
+          onSaveTehsilToFirebase={handleSaveTehsilToFirebase}
         />
       ) : (
         <>
@@ -1255,6 +1681,9 @@ export default function App() {
               onOpenRollover={() => setRolloverOpen(true)}
               onUploadBranding={handleUploadBranding}
               onResetBranding={handleResetBranding}
+              firebaseSignedIn={Boolean(firebaseUser)}
+              firebaseSyncing={firebaseSyncing}
+              onSaveDailyToFirebase={handleSaveDailyToFirebase}
             />
 
             <PreviewWorkspace
