@@ -33,6 +33,7 @@ import {
   PhotoItem,
   ReadyExport,
   ReportState,
+  SUTHRA_REPORT_STORAGE_KEY,
   TEHSIL_REPORT_STORAGE_KEY,
   TehsilId,
   TehsilPhotosMap,
@@ -150,9 +151,70 @@ function createInitialState(): ReportState {
   return base;
 }
 
+function createInitialSuthraState(branding?: BrandingAssets): ReportState {
+  const defaultIsoDate = getTodayIsoDate();
+  const base: ReportState = {
+    initiativeHeader: 'CM INITIATIVE',
+    departmentName: 'LG&CD DEPARTMENT DISTRICT JHANG',
+    reportTitle: 'DAILY SUTHRA PUNJAB REPORT',
+    lgName: 'District Jhang',
+    reportDateIso: defaultIsoDate,
+    prevYearLabel: '01.01.2025 to 31.12.2025',
+    prevYearVal: 0,
+    currYearLabel: computeYesterdayPeriodLabel(defaultIsoDate),
+    currYearLabelAuto: true,
+    currYearVal: 0,
+    manualOverride: false,
+    manualTodayVal: 0,
+    gridLayout: '4x2',
+    fitMode: 'contain',
+    branding: branding || {
+      leftPortrait: null,
+      centerEmblem: null,
+      rightPortrait: null,
+    },
+  };
+
+  try {
+    const raw = localStorage.getItem(SUTHRA_REPORT_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed.initiativeHeader !== undefined)
+        base.initiativeHeader = parsed.initiativeHeader;
+      if (parsed.departmentName !== undefined)
+        base.departmentName = parsed.departmentName;
+      if (parsed.reportTitle !== undefined)
+        base.reportTitle = parsed.reportTitle;
+      if (parsed.lgName !== undefined) base.lgName = parsed.lgName;
+      if (parsed.prevYearLabel !== undefined)
+        base.prevYearLabel = parsed.prevYearLabel;
+      if (parsed.prevYearVal !== undefined)
+        base.prevYearVal = Number(parsed.prevYearVal) || 0;
+      if (parsed.currYearVal !== undefined)
+        base.currYearVal = Number(parsed.currYearVal) || 0;
+      if (parsed.gridLayout && GRID_SPECS[parsed.gridLayout as GridLayoutKey]) {
+        base.gridLayout = parsed.gridLayout;
+      }
+      if (parsed.fitMode === 'contain' || parsed.fitMode === 'cover') {
+        base.fitMode = parsed.fitMode;
+      }
+    }
+  } catch (err) {
+    console.warn('Suthra config load warning:', err);
+  }
+
+  return base;
+}
+
 export default function App() {
   const [activePage, setActivePage] = useState<AppPage>('dashboard');
+  const [suthraTab, setSuthraTab] = useState<'portal' | 'updater'>('portal');
   const [state, setState] = useState<ReportState>(() => createInitialState());
+  const [suthraState, setSuthraState] = useState<ReportState>(() =>
+    createInitialSuthraState()
+  );
+  const [suthraPhotos, setSuthraPhotos] = useState<PhotoItem[]>([]);
+  const [suthraSlideIndex, setSuthraSlideIndex] = useState(0);
   const [tehsilState, setTehsilState] = useState<TehsilReportState>(() =>
     createInitialTehsilState()
   );
@@ -240,6 +302,8 @@ export default function App() {
     };
   }, []);
 
+  const isSuthraMode = activePage === 'suthra';
+
   const todayCount = state.manualOverride
     ? Math.max(0, Number(state.manualTodayVal) || 0)
     : photos.length;
@@ -257,11 +321,54 @@ export default function App() {
 
   const totalSlidesCount = 2 + photoSlidesCount;
 
+  const suthraTodayCount = suthraState.manualOverride
+    ? Math.max(0, Number(suthraState.manualTodayVal) || 0)
+    : suthraPhotos.length;
+
+  const suthraGrandTotal =
+    Math.max(0, Number(suthraState.prevYearVal) || 0) +
+    Math.max(0, Number(suthraState.currYearVal) || 0) +
+    suthraTodayCount;
+
+  const suthraPhotoSlidesCount = useMemo(() => {
+    if (suthraPhotos.length === 0) return 0;
+    const spec = GRID_SPECS[suthraState.gridLayout] || GRID_SPECS['4x2'];
+    return Math.ceil(suthraPhotos.length / spec.perSlide);
+  }, [suthraPhotos.length, suthraState.gridLayout]);
+
+  const suthraTotalSlidesCount = 2 + suthraPhotoSlidesCount;
+
+  const displayedReportState = useMemo(
+    () =>
+      isSuthraMode
+        ? { ...suthraState, branding: state.branding }
+        : state,
+    [isSuthraMode, state, suthraState]
+  );
+  const displayedPhotos = isSuthraMode ? suthraPhotos : photos;
+  const displayedTodayCount = isSuthraMode ? suthraTodayCount : todayCount;
+  const displayedGrandTotal = isSuthraMode ? suthraGrandTotal : grandTotal;
+  const displayedPhotoSlidesCount = isSuthraMode
+    ? suthraPhotoSlidesCount
+    : photoSlidesCount;
+  const displayedTotalSlidesCount = isSuthraMode
+    ? suthraTotalSlidesCount
+    : totalSlidesCount;
+  const displayedSlideIndex = isSuthraMode
+    ? suthraSlideIndex
+    : currentSlideIndex;
+
   useEffect(() => {
     if (currentSlideIndex >= totalSlidesCount) {
       setCurrentSlideIndex(Math.max(0, totalSlidesCount - 1));
     }
   }, [totalSlidesCount, currentSlideIndex]);
+
+  useEffect(() => {
+    if (suthraSlideIndex >= suthraTotalSlidesCount) {
+      setSuthraSlideIndex(Math.max(0, suthraTotalSlidesCount - 1));
+    }
+  }, [suthraTotalSlidesCount, suthraSlideIndex]);
 
   const saveConfigToStorage = useCallback(
     (nextState: ReportState): boolean => {
@@ -290,6 +397,33 @@ export default function App() {
     [showToast]
   );
 
+  const saveSuthraToStorage = useCallback(
+    (nextState: ReportState): boolean => {
+      try {
+        localStorage.setItem(
+          SUTHRA_REPORT_STORAGE_KEY,
+          JSON.stringify({
+            initiativeHeader: nextState.initiativeHeader,
+            departmentName: nextState.departmentName,
+            reportTitle: nextState.reportTitle,
+            lgName: nextState.lgName,
+            prevYearLabel: nextState.prevYearLabel,
+            prevYearVal: nextState.prevYearVal,
+            currYearVal: nextState.currYearVal,
+            gridLayout: nextState.gridLayout,
+            fitMode: nextState.fitMode,
+          })
+        );
+        return true;
+      } catch (err) {
+        console.error('Suthra config save error:', err);
+        showToast('Could not save Suthra Punjab settings to device storage.', 'error');
+        return false;
+      }
+    },
+    [showToast]
+  );
+
   const saveTehsilToStorage = useCallback(
     (nextTehsil: TehsilReportState): boolean => {
       try {
@@ -312,7 +446,8 @@ export default function App() {
 
     const initCloud = async () => {
       try {
-        const { dailyConfig, tehsilConfig } = await loadCloudReportsOnce();
+        const { dailyConfig, tehsilConfig, suthraConfig } =
+          await loadCloudReportsOnce();
         if (!active) return;
 
         if (dailyConfig) {
@@ -335,6 +470,30 @@ export default function App() {
               fitMode: dailyConfig.fitMode,
             };
             saveConfigToStorage(next);
+            return next;
+          });
+        }
+
+        if (suthraConfig) {
+          setSuthraState((prev) => {
+            const next: ReportState = {
+              ...prev,
+              initiativeHeader: suthraConfig.initiativeHeader,
+              departmentName: suthraConfig.departmentName,
+              reportTitle: suthraConfig.reportTitle,
+              lgName: suthraConfig.lgName,
+              reportDateIso: suthraConfig.reportDateIso,
+              prevYearLabel: suthraConfig.prevYearLabel,
+              prevYearVal: suthraConfig.prevYearVal,
+              currYearLabel: suthraConfig.currYearLabel,
+              currYearLabelAuto: suthraConfig.currYearLabelAuto,
+              currYearVal: suthraConfig.currYearVal,
+              manualOverride: suthraConfig.manualOverride,
+              manualTodayVal: suthraConfig.manualTodayVal,
+              gridLayout: suthraConfig.gridLayout,
+              fitMode: suthraConfig.fitMode,
+            };
+            saveSuthraToStorage(next);
             return next;
           });
         }
@@ -369,7 +528,7 @@ export default function App() {
       active = false;
       unsubHistory();
     };
-  }, [saveConfigToStorage, saveTehsilToStorage]);
+  }, [saveConfigToStorage, saveSuthraToStorage, saveTehsilToStorage]);
 
   const syncDailyOnlyToCloud = useCallback(
     async (
@@ -380,10 +539,38 @@ export default function App() {
       await saveDailyReportToFirestore(
         targetState,
         targetTodayCount,
-        targetGrandTotal
+        targetGrandTotal,
+        'dailyReport'
       );
       await saveHistoryRecordToFirestore({
         reportType: 'single',
+        reportDateIso: targetState.reportDateIso,
+        title: targetState.reportTitle,
+        lgOrDistrictName: targetState.lgName,
+        prevYearVal: targetState.prevYearVal,
+        currYearVal: targetState.currYearVal,
+        todayVal: targetTodayCount,
+        grandTotal: targetGrandTotal,
+        tehsilBreakdownSummary: '',
+      });
+    },
+    []
+  );
+
+  const syncSuthraOnlyToCloud = useCallback(
+    async (
+      targetState: ReportState,
+      targetTodayCount: number,
+      targetGrandTotal: number
+    ) => {
+      await saveDailyReportToFirestore(
+        targetState,
+        targetTodayCount,
+        targetGrandTotal,
+        'suthraPunjabReport'
+      );
+      await saveHistoryRecordToFirestore({
+        reportType: 'suthra',
         reportDateIso: targetState.reportDateIso,
         title: targetState.reportTitle,
         lgOrDistrictName: targetState.lgName,
@@ -448,61 +635,126 @@ export default function App() {
 
   const handleUpdateField = useCallback(
     <K extends keyof ReportState>(key: K, value: ReportState[K]) => {
-      setState((prev) => ({ ...prev, [key]: value }));
+      if (isSuthraMode) {
+        setSuthraState((prev) => {
+          const next = { ...prev, [key]: value };
+          saveSuthraToStorage(next);
+          return next;
+        });
+      } else {
+        setState((prev) => ({ ...prev, [key]: value }));
+      }
     },
-    []
+    [isSuthraMode, saveSuthraToStorage]
   );
 
   const handleGridLayoutChange = useCallback(
     (gridLayout: GridLayoutKey) => {
-      setState((prev) => {
-        const next = { ...prev, gridLayout };
-        saveConfigToStorage(next);
-        return next;
-      });
+      if (isSuthraMode) {
+        setSuthraState((prev) => {
+          const next = { ...prev, gridLayout };
+          saveSuthraToStorage(next);
+          return next;
+        });
+      } else {
+        setState((prev) => {
+          const next = { ...prev, gridLayout };
+          saveConfigToStorage(next);
+          return next;
+        });
+      }
     },
-    [saveConfigToStorage]
+    [isSuthraMode, saveConfigToStorage, saveSuthraToStorage]
   );
 
   const handleFitModeChange = useCallback(
     (fitMode: FitMode) => {
-      setState((prev) => {
-        const next = { ...prev, fitMode };
-        saveConfigToStorage(next);
-        return next;
-      });
+      if (isSuthraMode) {
+        setSuthraState((prev) => {
+          const next = { ...prev, fitMode };
+          saveSuthraToStorage(next);
+          return next;
+        });
+      } else {
+        setState((prev) => {
+          const next = { ...prev, fitMode };
+          saveConfigToStorage(next);
+          return next;
+        });
+      }
     },
-    [saveConfigToStorage]
+    [isSuthraMode, saveConfigToStorage, saveSuthraToStorage]
   );
 
-  const handleReportDateChange = useCallback((iso: string) => {
-    setState((prev) => ({
-      ...prev,
-      reportDateIso: iso,
-      currYearLabel: prev.currYearLabelAuto
-        ? computeYesterdayPeriodLabel(iso)
-        : prev.currYearLabel,
-    }));
-  }, []);
+  const handleReportDateChange = useCallback(
+    (iso: string) => {
+      if (isSuthraMode) {
+        setSuthraState((prev) => {
+          const next: ReportState = {
+            ...prev,
+            reportDateIso: iso,
+            currYearLabel: prev.currYearLabelAuto
+              ? computeYesterdayPeriodLabel(iso)
+              : prev.currYearLabel,
+          };
+          saveSuthraToStorage(next);
+          return next;
+        });
+      } else {
+        setState((prev) => ({
+          ...prev,
+          reportDateIso: iso,
+          currYearLabel: prev.currYearLabelAuto
+            ? computeYesterdayPeriodLabel(iso)
+            : prev.currYearLabel,
+        }));
+      }
+    },
+    [isSuthraMode, saveSuthraToStorage]
+  );
 
   const handleSyncPeriod2Label = useCallback(() => {
-    setState((prev) => ({
-      ...prev,
-      currYearLabelAuto: true,
-      currYearLabel: computeYesterdayPeriodLabel(prev.reportDateIso),
-    }));
+    if (isSuthraMode) {
+      setSuthraState((prev) => {
+        const next: ReportState = {
+          ...prev,
+          currYearLabelAuto: true,
+          currYearLabel: computeYesterdayPeriodLabel(prev.reportDateIso),
+        };
+        saveSuthraToStorage(next);
+        return next;
+      });
+    } else {
+      setState((prev) => ({
+        ...prev,
+        currYearLabelAuto: true,
+        currYearLabel: computeYesterdayPeriodLabel(prev.reportDateIso),
+      }));
+    }
     showToast('Synced Current Year Prior to yesterday.', 'info');
-  }, [showToast]);
+  }, [isSuthraMode, saveSuthraToStorage, showToast]);
 
   const handleToggleManualOverride = useCallback(
     (checked: boolean) => {
-      setState((prev) => ({
-        ...prev,
-        manualOverride: checked,
-        manualTodayVal: checked ? photos.length : prev.manualTodayVal,
-      }));
+      if (isSuthraMode) {
+        setSuthraState((prev) => {
+          const next = {
+            ...prev,
+            manualOverride: checked,
+            manualTodayVal: checked ? suthraPhotos.length : prev.manualTodayVal,
+          };
+          saveSuthraToStorage(next);
+          return next;
+        });
+      } else {
+        setState((prev) => ({
+          ...prev,
+          manualOverride: checked,
+          manualTodayVal: checked ? photos.length : prev.manualTodayVal,
+        }));
+      }
     },
-    [photos.length]
+    [isSuthraMode, photos.length, saveSuthraToStorage, suthraPhotos.length]
   );
 
   const handleUploadPhotos = useCallback(
@@ -531,33 +783,64 @@ export default function App() {
 
       setUploadStatus(null);
       if (newlyAdded.length > 0) {
-        setPhotos((prev) => {
-          const updated = [...prev, ...newlyAdded];
-          const effectiveCount = state.manualOverride
-            ? state.manualTodayVal
-            : updated.length;
-          showToast(
-            `Added ${newlyAdded.length} ${
-              newlyAdded.length === 1 ? 'picture' : 'pictures'
-            }! Today's count: ${effectiveCount}.`,
-            'success'
-          );
-          return updated;
-        });
+        if (isSuthraMode) {
+          setSuthraPhotos((prev) => {
+            const updated = [...prev, ...newlyAdded];
+            const effectiveCount = suthraState.manualOverride
+              ? suthraState.manualTodayVal
+              : updated.length;
+            showToast(
+              `Added ${newlyAdded.length} ${
+                newlyAdded.length === 1 ? 'picture' : 'pictures'
+              }! Today's count: ${effectiveCount}.`,
+              'success'
+            );
+            return updated;
+          });
+        } else {
+          setPhotos((prev) => {
+            const updated = [...prev, ...newlyAdded];
+            const effectiveCount = state.manualOverride
+              ? state.manualTodayVal
+              : updated.length;
+            showToast(
+              `Added ${newlyAdded.length} ${
+                newlyAdded.length === 1 ? 'picture' : 'pictures'
+              }! Today's count: ${effectiveCount}.`,
+              'success'
+            );
+            return updated;
+          });
+        }
       }
     },
-    [showToast, state.manualOverride, state.manualTodayVal]
+    [
+      isSuthraMode,
+      showToast,
+      state.manualOverride,
+      state.manualTodayVal,
+      suthraState.manualOverride,
+      suthraState.manualTodayVal,
+    ]
   );
 
-  const handleRemovePhoto = useCallback((id: string) => {
-    setPhotos((prev) => prev.filter((p) => p.id !== id));
-  }, []);
+  const handleRemovePhoto = useCallback(
+    (id: string) => {
+      if (isSuthraMode) {
+        setSuthraPhotos((prev) => prev.filter((p) => p.id !== id));
+      } else {
+        setPhotos((prev) => prev.filter((p) => p.id !== id));
+      }
+    },
+    [isSuthraMode]
+  );
 
   const handleRemoveDuplicates = useCallback(() => {
+    const sourcePhotos = isSuthraMode ? suthraPhotos : photos;
     const seen = new Set<string>();
     const unique: PhotoItem[] = [];
     let removed = 0;
-    for (const p of photos) {
+    for (const p of sourcePhotos) {
       const key = `${p.name}::${p.originalSize}`;
       if (seen.has(key)) removed++;
       else {
@@ -568,20 +851,26 @@ export default function App() {
     if (removed === 0) {
       showToast('No exact duplicate files found.', 'info');
     } else {
-      setPhotos(unique);
+      if (isSuthraMode) setSuthraPhotos(unique);
+      else setPhotos(unique);
       showToast(
         `Removed ${removed} duplicate ${removed === 1 ? 'photo' : 'photos'}.`,
         'success'
       );
     }
-  }, [photos, showToast]);
+  }, [isSuthraMode, photos, showToast, suthraPhotos]);
 
   const handleConfirmClearPhotos = useCallback(() => {
-    setPhotos([]);
-    setCurrentSlideIndex(0);
+    if (isSuthraMode) {
+      setSuthraPhotos([]);
+      setSuthraSlideIndex(0);
+    } else {
+      setPhotos([]);
+      setCurrentSlideIndex(0);
+    }
     setClearPhotosOpen(false);
     showToast('All daily photos cleared.', 'info');
-  }, [showToast]);
+  }, [isSuthraMode, showToast]);
 
   const handleUploadBranding = useCallback(
     async (key: keyof BrandingAssets, file: File | undefined) => {
@@ -625,23 +914,68 @@ export default function App() {
   );
 
   const handleSaveOnly = useCallback(() => {
-    if (saveConfigToStorage(state)) {
-      showToast('Settings and counts saved!', 'success');
+    if (isSuthraMode) {
+      if (saveSuthraToStorage(suthraState)) {
+        showToast('Suthra Punjab settings and counts saved!', 'success');
+      }
+      void syncSuthraOnlyToCloud(suthraState, suthraTodayCount, suthraGrandTotal)
+        .then(() => setLastCloudSyncLabel(new Date().toLocaleTimeString()))
+        .catch((err) => console.warn('Cloud auto-save warning:', err));
+    } else {
+      if (saveConfigToStorage(state)) {
+        showToast('Settings and counts saved!', 'success');
+      }
+      void syncDailyOnlyToCloud(state, todayCount, grandTotal)
+        .then(() => setLastCloudSyncLabel(new Date().toLocaleTimeString()))
+        .catch((err) => console.warn('Cloud auto-save warning:', err));
     }
-    void syncDailyOnlyToCloud(state, todayCount, grandTotal)
-      .then(() => setLastCloudSyncLabel(new Date().toLocaleTimeString()))
-      .catch((err) => console.warn('Cloud auto-save warning:', err));
     setRolloverOpen(false);
   }, [
     grandTotal,
+    isSuthraMode,
     saveConfigToStorage,
+    saveSuthraToStorage,
     showToast,
     state,
+    suthraGrandTotal,
+    suthraState,
+    suthraTodayCount,
     syncDailyOnlyToCloud,
+    syncSuthraOnlyToCloud,
     todayCount,
   ]);
 
   const handleRollOverConfirm = useCallback(() => {
+    if (isSuthraMode) {
+      const todayC = suthraTodayCount;
+      const nextIso = addOneDayIso(suthraState.reportDateIso);
+      const nextState: ReportState = {
+        ...suthraState,
+        currYearVal: (Number(suthraState.currYearVal) || 0) + todayC,
+        manualOverride: false,
+        manualTodayVal: 0,
+        reportDateIso: nextIso,
+        currYearLabelAuto: true,
+        currYearLabel: computeYesterdayPeriodLabel(nextIso),
+      };
+      setSuthraState(nextState);
+      saveSuthraToStorage(nextState);
+      showToast(
+        `Rolled over +${todayC} into Current Year total (${nextState.currYearVal})!`,
+        'success'
+      );
+      const nextGrandTotal =
+        (Number(nextState.prevYearVal) || 0) +
+        (Number(nextState.currYearVal) || 0);
+      void syncSuthraOnlyToCloud(nextState, 0, nextGrandTotal)
+        .then(() => setLastCloudSyncLabel(new Date().toLocaleTimeString()))
+        .catch((err) => console.warn('Cloud rollover save warning:', err));
+      setSuthraPhotos([]);
+      setSuthraSlideIndex(0);
+      setRolloverOpen(false);
+      return;
+    }
+
     const todayC = todayCount;
     const nextIso = addOneDayIso(state.reportDateIso);
     const nextState: ReportState = {
@@ -669,10 +1003,15 @@ export default function App() {
     setCurrentSlideIndex(0);
     setRolloverOpen(false);
   }, [
+    isSuthraMode,
     saveConfigToStorage,
+    saveSuthraToStorage,
     showToast,
     state,
+    suthraState,
+    suthraTodayCount,
     syncDailyOnlyToCloud,
+    syncSuthraOnlyToCloud,
     todayCount,
   ]);
 
@@ -952,24 +1291,44 @@ export default function App() {
   const handleSaveDailyToFirebase = useCallback(async () => {
     setFirebaseSyncing(true);
     try {
-      saveConfigToStorage(state);
-      await syncDailyOnlyToCloud(state, todayCount, grandTotal);
-      setLastCloudSyncLabel(new Date().toLocaleTimeString());
-      showToast(
-        'Daily Report data saved to Firebase (pictures excluded)!',
-        'success'
-      );
+      if (isSuthraMode) {
+        saveSuthraToStorage(suthraState);
+        await syncSuthraOnlyToCloud(
+          suthraState,
+          suthraTodayCount,
+          suthraGrandTotal
+        );
+        setLastCloudSyncLabel(new Date().toLocaleTimeString());
+        showToast(
+          'Daily Suthra Punjab data saved to Firebase (pictures excluded)!',
+          'success'
+        );
+      } else {
+        saveConfigToStorage(state);
+        await syncDailyOnlyToCloud(state, todayCount, grandTotal);
+        setLastCloudSyncLabel(new Date().toLocaleTimeString());
+        showToast(
+          'Daily Report data saved to Firebase (pictures excluded)!',
+          'success'
+        );
+      }
     } catch {
-      showToast('Failed to save Daily Report data to Firebase.', 'error');
+      showToast('Failed to save report data to Firebase.', 'error');
     } finally {
       setFirebaseSyncing(false);
     }
   }, [
     grandTotal,
+    isSuthraMode,
     saveConfigToStorage,
+    saveSuthraToStorage,
     showToast,
     state,
+    suthraGrandTotal,
+    suthraState,
+    suthraTodayCount,
     syncDailyOnlyToCloud,
+    syncSuthraOnlyToCloud,
     todayCount,
   ]);
 
@@ -999,15 +1358,11 @@ export default function App() {
   const handleSaveAllToFirebase = useCallback(async () => {
     setFirebaseSyncing(true);
     try {
-      saveConfigToStorage(state);
       saveTehsilToStorage(tehsilState);
-      await Promise.all([
-        syncDailyOnlyToCloud(state, todayCount, grandTotal),
-        syncTehsilOnlyToCloud(tehsilState, tehsilPhotos),
-      ]);
+      await syncTehsilOnlyToCloud(tehsilState, tehsilPhotos);
       setLastCloudSyncLabel(new Date().toLocaleTimeString());
       showToast(
-        'Daily & Tehsil-Wise data saved to Firebase (pictures excluded)!',
+        'Tehsil-Wise data saved to Firebase (pictures excluded)!',
         'success'
       );
     } catch {
@@ -1016,16 +1371,11 @@ export default function App() {
       setFirebaseSyncing(false);
     }
   }, [
-    grandTotal,
-    saveConfigToStorage,
     saveTehsilToStorage,
     showToast,
-    state,
-    syncDailyOnlyToCloud,
     syncTehsilOnlyToCloud,
     tehsilPhotos,
     tehsilState,
-    todayCount,
   ]);
 
   const handleDeleteHistoryEntry = useCallback(
@@ -1060,6 +1410,31 @@ export default function App() {
           `Loaded Tehsil-Wise date ${formatIsoToDotDate(entry.reportDateIso)}.`,
           'info'
         );
+      } else if (entry.reportType === 'suthra') {
+        setSuthraState((prev) => {
+          const next: ReportState = {
+            ...prev,
+            reportDateIso: entry.reportDateIso,
+            reportTitle: entry.title || prev.reportTitle,
+            lgName: entry.lgOrDistrictName || prev.lgName,
+            prevYearVal: entry.prevYearVal,
+            currYearVal: entry.currYearVal,
+            manualOverride: entry.todayVal > 0 && suthraPhotos.length === 0,
+            manualTodayVal: entry.todayVal,
+            currYearLabel: prev.currYearLabelAuto
+              ? computeYesterdayPeriodLabel(entry.reportDateIso)
+              : prev.currYearLabel,
+          };
+          saveSuthraToStorage(next);
+          return next;
+        });
+        setActivePage('suthra');
+        showToast(
+          `Loaded Daily Suthra Punjab counts for ${formatIsoToDotDate(
+            entry.reportDateIso
+          )}.`,
+          'success'
+        );
       } else {
         setState((prev) => {
           const next: ReportState = {
@@ -1088,7 +1463,14 @@ export default function App() {
       }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     },
-    [photos.length, saveConfigToStorage, saveTehsilToStorage, showToast]
+    [
+      photos.length,
+      saveConfigToStorage,
+      saveSuthraToStorage,
+      saveTehsilToStorage,
+      showToast,
+      suthraPhotos.length,
+    ]
   );
 
   const prepareAndOpenSheet = useCallback(
@@ -1165,14 +1547,18 @@ export default function App() {
         pct: 6,
       });
       try {
-        const result = await buildPptxExport(state, photos, (status, pct) => {
-          setExportProgress({
-            visible: true,
-            title: 'Building PowerPoint (.pptx)',
-            status,
-            pct,
-          });
-        });
+        const result = await buildPptxExport(
+          displayedReportState,
+          displayedPhotos,
+          (status, pct) => {
+            setExportProgress({
+              visible: true,
+              title: 'Building PowerPoint (.pptx)',
+              status,
+              pct,
+            });
+          }
+        );
         setExportProgress((prev) => ({
           ...prev,
           status: 'Preparing mobile Save & Share sheet...',
@@ -1184,7 +1570,8 @@ export default function App() {
           result.blob,
           result.filename,
           result.mimeType,
-          intent
+          intent,
+          displayedTotalSlidesCount
         );
       } catch (err) {
         console.error('PPTX Build Error:', err);
@@ -1192,7 +1579,13 @@ export default function App() {
         showToast('Error building PowerPoint file. Please try again.', 'error');
       }
     },
-    [photos, prepareAndOpenSheet, showToast, state]
+    [
+      displayedPhotos,
+      displayedReportState,
+      displayedTotalSlidesCount,
+      prepareAndOpenSheet,
+      showToast,
+    ]
   );
 
   const runPdfExport = useCallback(
@@ -1204,20 +1597,25 @@ export default function App() {
         pct: 6,
       });
       try {
-        const result = await buildPdfExport(state, photos, (status, pct) => {
-          setExportProgress({
-            visible: true,
-            title: 'Building Vector PDF (.pdf)',
-            status,
-            pct,
-          });
-        });
+        const result = await buildPdfExport(
+          displayedReportState,
+          displayedPhotos,
+          (status, pct) => {
+            setExportProgress({
+              visible: true,
+              title: 'Building Vector PDF (.pdf)',
+              status,
+              pct,
+            });
+          }
+        );
         setExportProgress((prev) => ({ ...prev, visible: false }));
         await prepareAndOpenSheet(
           result.blob,
           result.filename,
           result.mimeType,
-          intent
+          intent,
+          displayedTotalSlidesCount
         );
       } catch (err) {
         console.error('PDF Build Error:', err);
@@ -1225,7 +1623,13 @@ export default function App() {
         showToast('Error building PDF file. Please try again.', 'error');
       }
     },
-    [photos, prepareAndOpenSheet, showToast, state]
+    [
+      displayedPhotos,
+      displayedReportState,
+      displayedTotalSlidesCount,
+      prepareAndOpenSheet,
+      showToast,
+    ]
   );
 
   const tehsilTotalSlidesCount = useMemo(() => {
@@ -1338,7 +1742,11 @@ export default function App() {
     if (!readyExport) return;
     const { file, filename } = readyExport;
     const dotDate = formatIsoToDotDate(
-      activePage === 'tehsil' ? tehsilState.reportDateIso : state.reportDateIso
+      activePage === 'tehsil'
+        ? tehsilState.reportDateIso
+        : isSuthraMode
+        ? suthraState.reportDateIso
+        : state.reportDateIso
     );
     const shareData: ShareData = {
       files: [file],
@@ -1346,6 +1754,8 @@ export default function App() {
       text:
         activePage === 'tehsil'
           ? `Tehsil-Wise Daily Report - LG&CD District Jhang (${dotDate})`
+          : isSuthraMode
+          ? `Daily Suthra Punjab Report - LG&CD District Jhang (${dotDate})`
           : `Daily Report - LG&CD District Jhang (${dotDate})`,
     };
 
@@ -1385,9 +1795,11 @@ export default function App() {
       });
   }, [
     activePage,
+    isSuthraMode,
     readyExport,
     showToast,
     state.reportDateIso,
+    suthraState.reportDateIso,
     tehsilState.reportDateIso,
   ]);
 
@@ -1439,7 +1851,9 @@ export default function App() {
               {activePage === 'dashboard'
                 ? 'LG&CD District Jhang'
                 : activePage === 'tehsil'
-                ? 'Tehsil-Wise Daily Report'
+                ? 'Tehsil-Wise Daily Dogs Culling Report'
+                : activePage === 'suthra'
+                ? 'Daily Suthra Punjab Report'
                 : 'LG&CD District Jhang Daily Report'}
             </h1>
           </div>
@@ -1447,9 +1861,11 @@ export default function App() {
           <div className="flex items-center gap-3 shrink-0">
             {activePage === 'report' && (
               <div className="hidden sm:flex items-center gap-2 text-xs font-bold text-emerald-100 tabular-nums whitespace-nowrap">
-                <span>{photos.length} Pics</span>
+                <span>{displayedPhotos.length} Pics</span>
                 <span aria-hidden="true">·</span>
-                <span className="text-amber-300">{totalSlidesCount} Slides</span>
+                <span className="text-amber-300">
+                  {displayedTotalSlidesCount} Slides
+                </span>
               </div>
             )}
             {activePage === 'tehsil' && (
@@ -1472,21 +1888,12 @@ export default function App() {
 
       {activePage === 'dashboard' ? (
         <DashboardPage
-          state={state}
-          tehsilState={tehsilState}
-          tehsilPhotos={tehsilPhotos}
-          photos={photos}
-          todayCount={todayCount}
-          grandTotal={grandTotal}
-          photoSlidesCount={photoSlidesCount}
-          totalSlidesCount={totalSlidesCount}
-          onOpenReport={(initialTab) => {
-            if (initialTab) setMobileTab(initialTab);
-            setActivePage('report');
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-          }}
           onOpenTehsilReport={() => {
             setActivePage('tehsil');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+          onOpenSuthraReport={() => {
+            setActivePage('suthra');
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
           firebaseSyncing={firebaseSyncing}
@@ -1524,6 +1931,66 @@ export default function App() {
           firebaseSyncing={firebaseSyncing}
           onSaveTehsilToFirebase={handleSaveTehsilToFirebase}
         />
+      ) : activePage === 'suthra' ? (
+        <main className="w-full h-[calc(100dvh-3.5rem)] flex flex-col bg-slate-100">
+          <div className="shrink-0 bg-white border-b border-slate-200 px-3.5 sm:px-6 py-2 overflow-x-auto">
+            <div className="max-w-[1680px] mx-auto flex items-center">
+              <div
+                role="tablist"
+                aria-label="Daily Suthra Punjab Report Sections"
+                className="inline-flex items-center gap-1 p-1 bg-slate-100 rounded-xl border border-slate-200"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={suthraTab === 'portal'}
+                  onClick={() => setSuthraTab('portal')}
+                  className={`min-h-[40px] px-4 py-2 text-xs sm:text-sm font-bold rounded-lg transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 ${
+                    suthraTab === 'portal'
+                      ? 'bg-[#064e3b] text-white shadow-sm'
+                      : 'text-slate-700 hover:text-slate-900 hover:bg-white/60'
+                  }`}
+                >
+                  Daily Cleanliness Portal
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={suthraTab === 'updater'}
+                  onClick={() => setSuthraTab('updater')}
+                  className={`min-h-[40px] px-4 py-2 text-xs sm:text-sm font-bold rounded-lg transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 ${
+                    suthraTab === 'updater'
+                      ? 'bg-[#064e3b] text-white shadow-sm'
+                      : 'text-slate-700 hover:text-slate-900 hover:bg-white/60'
+                  }`}
+                >
+                  Suthra Punjab-Daily Report Updater
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex-1 min-h-0 w-full relative">
+            <iframe
+              src={`${import.meta.env.BASE_URL}assets/aistudio/suthra_34c17614.html`}
+              title="Daily Suthra Punjab Report"
+              className={
+                suthraTab === 'portal'
+                  ? 'w-full h-full border-0 block'
+                  : 'hidden'
+              }
+            />
+            <iframe
+              src={`${import.meta.env.BASE_URL}assets/aistudio/Suthra_Punjab___Daily_Report_Updater_966f674a.html`}
+              title="Suthra Punjab-Daily Report Updater"
+              className={
+                suthraTab === 'updater'
+                  ? 'w-full h-full border-0 block'
+                  : 'hidden'
+              }
+            />
+          </div>
+        </main>
       ) : (
         <>
           {/* Mobile View Switcher (in scroll flow so sticky chrome stays compact on small screens) */}
@@ -1549,7 +2016,7 @@ export default function App() {
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                2. Slide Preview ({totalSlidesCount})
+                2. Slide Preview ({displayedTotalSlidesCount})
               </button>
             </div>
           </div>
@@ -1558,10 +2025,10 @@ export default function App() {
           <main className="max-w-[1680px] mx-auto px-3.5 sm:px-6 pt-3 sm:pt-5 pb-28 lg:pb-8 flex flex-col lg:flex-row gap-5 items-start">
             <ControlSidebar
               visibleOnMobile={mobileTab === 'controls'}
-              state={state}
-              photos={photos}
-              todayCount={todayCount}
-              grandTotal={grandTotal}
+              state={displayedReportState}
+              photos={displayedPhotos}
+              todayCount={displayedTodayCount}
+              grandTotal={displayedGrandTotal}
               uploadStatus={uploadStatus}
               onUploadPhotos={handleUploadPhotos}
               onRemovePhoto={handleRemovePhoto}
@@ -1582,14 +2049,16 @@ export default function App() {
 
             <PreviewWorkspace
               visibleOnMobile={mobileTab === 'preview'}
-              state={state}
-              photos={photos}
-              todayCount={todayCount}
-              grandTotal={grandTotal}
-              photoSlidesCount={photoSlidesCount}
-              totalSlidesCount={totalSlidesCount}
-              currentSlideIndex={currentSlideIndex}
-              onSelectSlide={setCurrentSlideIndex}
+              state={displayedReportState}
+              photos={displayedPhotos}
+              todayCount={displayedTodayCount}
+              grandTotal={displayedGrandTotal}
+              photoSlidesCount={displayedPhotoSlidesCount}
+              totalSlidesCount={displayedTotalSlidesCount}
+              currentSlideIndex={displayedSlideIndex}
+              onSelectSlide={
+                isSuthraMode ? setSuthraSlideIndex : setCurrentSlideIndex
+              }
               onExportPptx={() => runPptxExport('export')}
               onExportPdf={() => runPdfExport('export')}
               onSharePptx={() => runPptxExport('share')}
@@ -1664,8 +2133,8 @@ export default function App() {
 
       <RolloverModal
         visible={rolloverOpen}
-        currYearVal={Number(state.currYearVal) || 0}
-        todayCount={todayCount}
+        currYearVal={Number(displayedReportState.currYearVal) || 0}
+        todayCount={displayedTodayCount}
         onClose={() => setRolloverOpen(false)}
         onSaveOnly={handleSaveOnly}
         onRollOverConfirm={handleRollOverConfirm}
@@ -1684,14 +2153,14 @@ export default function App() {
           branding={state.branding}
           photosMap={tehsilPhotos}
         />
-      ) : (
+      ) : activePage === 'report' ? (
         <PrintSlides
-          state={state}
-          photos={photos}
-          todayCount={todayCount}
-          grandTotal={grandTotal}
+          state={displayedReportState}
+          photos={displayedPhotos}
+          todayCount={displayedTodayCount}
+          grandTotal={displayedGrandTotal}
         />
-      )}
+      ) : null}
 
       <OfflineIndicator />
     </div>

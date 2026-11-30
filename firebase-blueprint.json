@@ -218,7 +218,7 @@
         },
         "reportType": {
           "type": "string",
-          "enum": ["single", "tehsil"],
+          "enum": ["single", "tehsil", "suthra"],
           "maxLength": 16
         },
         "reportDateIso": {
@@ -271,11 +271,11 @@
   "firestore": {
     "/portals/{portalId}/configs/{configId}": {
       "schema": { "$ref": "#/entities/DailyReportConfig" },
-      "description": "Direct-access portal configuration documents (`dailyReport` and `tehsilReport`) storing numeric counts and headers only (no photos)."
+      "description": "Direct-access portal configuration documents (`dailyReport`, `tehsilReport`, and `suthraPunjabReport`) storing numeric counts and headers only (no photos)."
     },
     "/portals/{portalId}/dailyHistory/{recordId}": {
       "schema": { "$ref": "#/entities/DailyHistoryRecord" },
-      "description": "Direct-access history snapshots of Daily and Tehsil-Wise numeric totals (no photos)."
+      "description": "Direct-access history snapshots of Daily, Tehsil-Wise, and Suthra Punjab numeric totals (no photos)."
     }
   }
 }

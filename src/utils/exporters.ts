@@ -43,8 +43,15 @@ function getGrandTotal(state: ReportState, photos: PhotoItem[]): number {
   );
 }
 
-export function getExportBaseFilename(reportDateIso: string): string {
-  return `Culling of Stray Dogs Tehsil Jhang-${formatIsoToDotDate(reportDateIso)}`;
+export function getExportBaseFilename(
+  reportDateIso: string,
+  reportTitle?: string
+): string {
+  const dotDate = formatIsoToDotDate(reportDateIso);
+  if (reportTitle && /suthra/i.test(reportTitle)) {
+    return `Daily Suthra Punjab Report-${dotDate}`;
+  }
+  return `Culling of Stray Dogs Tehsil Jhang-${dotDate}`;
 }
 
 export async function buildPptxExport(
@@ -439,7 +446,7 @@ export async function buildPptxExport(
 
   return {
     blob,
-    filename: `${getExportBaseFilename(state.reportDateIso)}.pptx`,
+    filename: `${getExportBaseFilename(state.reportDateIso, state.reportTitle)}.pptx`,
     mimeType: PPTX_MIME,
   };
 }
@@ -707,7 +714,7 @@ export async function buildPdfExport(
   const pdfBlob = doc.output('blob');
   return {
     blob: pdfBlob,
-    filename: `${getExportBaseFilename(state.reportDateIso)}.pdf`,
+    filename: `${getExportBaseFilename(state.reportDateIso, state.reportTitle)}.pdf`,
     mimeType: PDF_MIME,
   };
 }

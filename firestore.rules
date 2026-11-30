@@ -44,7 +44,7 @@ service cloud.firestore {
       return val in ['contain', 'cover'];
     }
 
-    // Entity 1: DailyReportConfig (no image fields allowed)
+    // Entity 1: DailyReportConfig (used for dailyReport & suthraPunjabReport, no image fields)
     function isValidDailyReportConfig(data, portalId) {
       let allowedKeys = [
         'portalId',
@@ -180,7 +180,7 @@ service cloud.firestore {
         data.keys().hasOnly(allowedKeys) &&
         isActivePortal(data.portalId) &&
         data.portalId == portalId &&
-        data.reportType in ['single', 'tehsil'] &&
+        data.reportType in ['single', 'tehsil', 'suthra'] &&
         isValidIsoDate(data.reportDateIso) &&
         isBoundedStr(data.title, 140) &&
         isBoundedStr(data.lgOrDistrictName, 120) &&
@@ -194,17 +194,17 @@ service cloud.firestore {
     }
 
     match /portals/{portalId}/configs/{configId} {
-      allow get: if isActivePortal(portalId) && configId in ['dailyReport', 'tehsilReport'];
+      allow get: if isActivePortal(portalId) && configId in ['dailyReport', 'tehsilReport', 'suthraPunjabReport'];
       allow list: if false;
 
       allow create: if isActivePortal(portalId) && (
-        (configId == 'dailyReport' && isValidDailyReportConfig(incoming(), portalId)) ||
+        (configId in ['dailyReport', 'suthraPunjabReport'] && isValidDailyReportConfig(incoming(), portalId)) ||
         (configId == 'tehsilReport' && isValidTehsilReportConfig(incoming(), portalId))
       );
 
       allow update: if isActivePortal(portalId) && (
         (
-          configId == 'dailyReport' &&
+          configId in ['dailyReport', 'suthraPunjabReport'] &&
           isValidDailyReportConfig(incoming(), portalId) &&
           incoming().portalId == existing().portalId &&
           incoming().diff(existing()).affectedKeys().hasOnly([

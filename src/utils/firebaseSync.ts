@@ -57,7 +57,7 @@ function sanitizeFit(val: unknown): FitMode {
 export interface FirebaseDailyHistoryEntry {
   id: string;
   portalId: string;
-  reportType: 'single' | 'tehsil';
+  reportType: 'single' | 'tehsil' | 'suthra';
   reportDateIso: string;
   title: string;
   lgOrDistrictName: string;
@@ -95,11 +95,12 @@ export interface CloudDailyReportPayload {
 export async function saveDailyReportToFirestore(
   state: ReportState,
   todayCount: number,
-  grandTotal: number
+  grandTotal: number,
+  configId: 'dailyReport' | 'suthraPunjabReport' = 'dailyReport'
 ): Promise<void> {
   const portalId = DEFAULT_PORTAL_ID;
-  const path = `portals/${portalId}/configs/dailyReport`;
-  const ref = doc(db, 'portals', portalId, 'configs', 'dailyReport');
+  const path = `portals/${portalId}/configs/${configId}`;
+  const ref = doc(db, 'portals', portalId, 'configs', configId);
 
   const payload = {
     portalId,
@@ -109,8 +110,20 @@ export async function saveDailyReportToFirestore(
       120,
       'LG&CD DEPARTMENT DISTRICT JHANG'
     ),
-    reportTitle: sanitizeStr(state.reportTitle, 120, 'STRAY DOGS CULLING'),
-    lgName: sanitizeStr(state.lgName, 120, 'Local Govt. Tehsil Jhang'),
+    reportTitle: sanitizeStr(
+      state.reportTitle,
+      120,
+      configId === 'suthraPunjabReport'
+        ? 'DAILY SUTHRA PUNJAB REPORT'
+        : 'STRAY DOGS CULLING'
+    ),
+    lgName: sanitizeStr(
+      state.lgName,
+      120,
+      configId === 'suthraPunjabReport'
+        ? 'District Jhang'
+        : 'Local Govt. Tehsil Jhang'
+    ),
     reportDateIso: sanitizeIsoDate(state.reportDateIso),
     prevYearLabel: sanitizeStr(
       state.prevYearLabel,
@@ -229,7 +242,7 @@ export async function saveTehsilReportToFirestore(
  * NEVER stores pictures.
  */
 export async function saveHistoryRecordToFirestore(params: {
-  reportType: 'single' | 'tehsil';
+  reportType: 'single' | 'tehsil' | 'suthra';
   reportDateIso: string;
   title: string;
   lgOrDistrictName: string;
@@ -289,13 +302,16 @@ export async function deleteHistoryRecordFromFirestore(
 export async function loadCloudReportsOnce(): Promise<{
   dailyConfig: CloudDailyReportPayload | null;
   tehsilConfig: Partial<TehsilReportState> | null;
+  suthraConfig: CloudDailyReportPayload | null;
 }> {
   const portalId = DEFAULT_PORTAL_ID;
   const dailyPath = `portals/${portalId}/configs/dailyReport`;
   const tehsilPath = `portals/${portalId}/configs/tehsilReport`;
+  const suthraPath = `portals/${portalId}/configs/suthraPunjabReport`;
 
   let dailyConfig: CloudDailyReportPayload | null = null;
   let tehsilConfig: Partial<TehsilReportState> | null = null;
+  let suthraConfig: CloudDailyReportPayload | null = null;
 
   try {
     const dailySnap = await getDoc(
@@ -328,6 +344,43 @@ export async function loadCloudReportsOnce(): Promise<{
     }
   } catch (error) {
     handleFirestoreError(error, OperationType.GET, dailyPath);
+  }
+
+  try {
+    const suthraSnap = await getDoc(
+      doc(db, 'portals', portalId, 'configs', 'suthraPunjabReport')
+    );
+    if (suthraSnap.exists()) {
+      const d = suthraSnap.data();
+      suthraConfig = {
+        initiativeHeader: sanitizeStr(d.initiativeHeader, 80, 'CM INITIATIVE'),
+        departmentName: sanitizeStr(
+          d.departmentName,
+          120,
+          'LG&CD DEPARTMENT DISTRICT JHANG'
+        ),
+        reportTitle: sanitizeStr(
+          d.reportTitle,
+          120,
+          'DAILY SUTHRA PUNJAB REPORT'
+        ),
+        lgName: sanitizeStr(d.lgName, 120, 'District Jhang'),
+        reportDateIso: sanitizeIsoDate(d.reportDateIso),
+        prevYearLabel: sanitizeStr(d.prevYearLabel, 80),
+        prevYearVal: clampCount(d.prevYearVal),
+        currYearLabel: sanitizeStr(d.currYearLabel, 80),
+        currYearLabelAuto: Boolean(d.currYearLabelAuto),
+        currYearVal: clampCount(d.currYearVal),
+        manualOverride: Boolean(d.manualOverride),
+        manualTodayVal: clampCount(d.manualTodayVal),
+        todayCount: clampCount(d.todayCount),
+        grandTotal: clampCount(d.grandTotal),
+        gridLayout: sanitizeGrid(d.gridLayout),
+        fitMode: sanitizeFit(d.fitMode),
+      };
+    }
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, suthraPath);
   }
 
   try {
@@ -400,7 +453,7 @@ export async function loadCloudReportsOnce(): Promise<{
     handleFirestoreError(error, OperationType.GET, tehsilPath);
   }
 
-  return { dailyConfig, tehsilConfig };
+  return { dailyConfig, tehsilConfig, suthraConfig };
 }
 
 export function subscribeDailyHistory(
@@ -427,7 +480,12 @@ export function subscribeDailyHistory(
         return {
           id: docSnap.id,
           portalId: String(d.portalId || portalId),
-          reportType: d.reportType === 'tehsil' ? 'tehsil' : 'single',
+          reportType:
+            d.reportType === 'tehsil'
+              ? 'tehsil'
+              : d.reportType === 'suthra'
+              ? 'suthra'
+              : 'single',
           reportDateIso: sanitizeIsoDate(d.reportDateIso),
           title: sanitizeStr(d.title, 140),
           lgOrDistrictName: sanitizeStr(d.lgOrDistrictName, 120),

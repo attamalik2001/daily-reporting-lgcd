@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Suthra Punjab – Daily Report Updater</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<style>
+:root{--bg:#f4f6f3;--card:#fff;--tx:#18261c;--mu:#5b6a5f;--ac:#1e7a46;--on:#fff;--bd:#d6ddd6;--er:#c0392b;--ok:#e6f3ea;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111914;--card:#1a251e;--tx:#e8efe9;--mu:#9aab9e;--ac:#4cc27d;--on:#0c1a11;--bd:#2e3c33;--er:#ff7a6b;--ok:#1f3326;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#111914;--card:#1a251e;--tx:#e8efe9;--mu:#9aab9e;--ac:#4cc27d;--on:#0c1a11;--bd:#2e3c33;--er:#ff7a6b;--ok:#1f3326;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
+main{max-width:640px;margin:0 auto;padding:16px}
+h1{font-size:20px;margin:4px 0 2px}p.s{margin:0 0 14px;color:var(--mu);font-size:14px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:12px}
+.card h2{font-size:16px;margin:0 0 10px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}.tt{font-size:13px;font-weight:600;color:var(--ac)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label{display:flex;flex-direction:column;font-size:13px;color:var(--mu);gap:3px}
+label small{font-size:12px}
+input,textarea{font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:10px;width:100%}
+input.bad{border-color:var(--er);outline:1px solid var(--er)}
+textarea{margin-top:10px;resize:vertical}
+button{font:inherit;font-weight:600;background:var(--ac);color:var(--on);border:0;border-radius:10px;padding:14px;width:100%}
+button:disabled{opacity:.45}button.alt{background:transparent;color:var(--ac);border:1px solid var(--ac);margin-top:8px}
+.sum{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;text-align:center;font-size:12px;color:var(--mu);background:var(--ok);border-radius:12px;padding:10px;margin-bottom:12px}
+.sum b{display:block;font-size:16px;color:var(--tx)}
+#msg{margin:10px 0;font-size:14px;min-height:20px}#msg.e{color:var(--er)}
+.note{font-size:13px;color:var(--mu);margin-top:6px}
+</style></head><body><main>
+<h1>Suthra Punjab – Daily Report</h1>
+<p class="s">District Jhang · enter only today’s cleaned villages; all three sheets update.</p>
+<div class="card"><label>1. Select the latest Excel report (yesterday’s file)<input type="file" id="file" accept=".xlsx"></label><div class="note" id="fi"></div></div>
+<div id="work" hidden>
+<div class="card"><label>2. Report date<input type="date" id="date"></label><div class="note" id="dn"></div></div>
+<div id="cards"></div>
+<div class="sum" id="sum"></div>
+<button id="go" disabled>Update &amp; download Excel</button>
+<button id="pdf" class="alt" disabled>Download PDF of Cleanliness Proforma</button>
+</div>
+<div id="msg"></div>
+</main>
+<script>
+const NS='http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+const cats=[['> 3000','E','F'],['2000–3000','G','H'],['1000–2000','I','J'],['< 1000','K','L']];
+const P=n=>String(n).padStart(2,'0'),$=id=>document.getElementById(id);
+const parse=s=>new DOMParser().parseFromString(s,'application/xml');
+const cells=d=>{const m={};for(const c of d.getElementsByTagName('c'))m[c.getAttribute('r')]=c;return m};
+let zip,ss=[],T=[],fname='',fileDate,ttl=[],logo=null;
+const SH=['xl/worksheets/sheet1.xml','xl/worksheets/sheet2.xml','xl/worksheets/sheet3.xml'];
+function h(tag,cls,tx){const e=document.createElement(tag);if(cls)e.className=cls;if(tx!=null)e.textContent=tx;return e}
+function val(m,r){const c=m[r];if(!c)return'';const t=c.getAttribute('t'),v=c.getElementsByTagName('v')[0];
+ if(t==='s')return v?ss[+v.textContent]:'';if(t==='inlineStr')return c.textContent;return v?v.textContent:''}
+function set(m,r,v){const c=m[r];if(!c)throw Error('Cell '+r+' not found in the file');
+ [...c.childNodes].forEach(n=>c.removeChild(n));c.removeAttribute('t');if(v===''||v==null)return;
+ const mk=(n,x)=>{const e=document.createElementNS(NS,n);if(x!=null)e.textContent=x;return e};
+ if(typeof v==='number')c.appendChild(mk('v',v));else if(v.f)c.appendChild(mk('f',v.f));
+ else{c.setAttribute('t','inlineStr');const i=mk('is'),t=mk('t',v);t.setAttribute('xml:space','preserve');i.appendChild(t);c.appendChild(i)}}
+const msg=(t,e)=>{$('msg').textContent=t;$('msg').className=e?'e':''};
+const addDays=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
+const iso=d=>d.getFullYear()+'-'+P(d.getMonth()+1)+'-'+P(d.getDate());
+
+$('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;msg('');$('work').hidden=true;
+ try{fname=f.name;zip=await JSZip.loadAsync(f);
+  const sd=parse(await zip.file('xl/sharedStrings.xml').async('string'));
+  ss=[...sd.getElementsByTagName('si')].map(si=>[...si.getElementsByTagName('t')].map(t=>t.textContent).join(''));
+  const m1=cells(parse(await zip.file(SH[0]).async('string')));
+  if(val(m1,'B6')!=='Name of Tehsil')throw Error('This does not look like the Suthra Punjab report file.');
+  ttl=[1,2,3,4].map(n=>val(m1,'A'+n));try{const lf=zip.file('xl/media/image1.png');logo=lf?'data:image/png;base64,'+await lf.async('base64'):null}catch(_){logo=null}
+  T=[];for(let r=9;;r++){const b=val(m1,'B'+r);if(!b||b.toUpperCase()==='TOTAL')break;
+   T.push({name:b,uc:+val(m1,'C'+r)||0,tot:cats.map(k=>+val(m1,k[1]+r)||0),prev:cats.map(k=>+val(m1,k[2]+r)||0)})}
+  const dm=val(m1,'A5').match(/(\d+)\/(\d+)\/(\d+)/);fileDate=dm?new Date(+dm[3],dm[2]-1,+dm[1]):new Date();
+  let nx=addDays(fileDate,1);if(nx.getDay()===0)nx=addDays(nx,1);
+  $('date').value=iso(nx);$('fi').textContent='Loaded: report dated '+(dm?dm[0]:'unknown')+' · '+T.length+' tehsils';
+  render();$('work').hidden=false;dchg()}catch(x){msg(x.message,1)}};
+
+function render(){const box=$('cards');box.textContent='';
+ T.forEach((t,i)=>{const c=h('section','card');const hd=h('h2','',(i+1)+'. '+t.name),ts=h('span','tt');ts.id='tt'+i;hd.appendChild(ts);c.appendChild(hd);const g=h('div','grid');
+  cats.forEach((k,j)=>{const l=h('label');l.appendChild(h('span','','Villages '+k[0]));l.appendChild(h('small','','Last report: '+t.prev[j]+' · of '+t.tot[j]));
+   const inp=document.createElement('input');inp.type='number';inp.inputMode='numeric';inp.min=0;inp.step=1;inp.placeholder='Today';
+   inp.dataset.i=i;inp.dataset.j=j;inp.value=t.prev[j];inp.oninput=check;l.appendChild(inp);g.appendChild(l)});
+  c.appendChild(g);const ta=document.createElement('textarea');ta.rows=2;ta.dataset.i=i;ta.placeholder='Names of villages cleaned (optional)';c.appendChild(ta);box.appendChild(c)});
+ check()}
+function check(){let ok=true,tot=[0,0,0,0],all=[0,0,0,0],tt=T.map(()=>0);
+ document.querySelectorAll('#cards input').forEach(inp=>{const j=+inp.dataset.j,v=inp.valueAsNumber,t=T[+inp.dataset.i];
+  const bad=inp.value!==''&&(!Number.isInteger(v)||v<0||v>t.tot[j]);inp.classList.toggle('bad',bad);
+  if(inp.value===''||bad)ok=false;else{tot[j]+=v;tt[+inp.dataset.i]+=v}});
+ T.forEach(t=>t.tot.forEach((x,j)=>all[j]+=x));T.forEach((t,i)=>{const e=$('tt'+i);if(e)e.textContent='Today: '+tt[i]+' (last: '+t.prev.reduce((a,b)=>a+b,0)+')'});
+ const cl=tot.reduce((a,b)=>a+b,0),al=all.reduce((a,b)=>a+b,0),s=$('sum');s.textContent='';
+ cats.forEach((k,j)=>{const d=h('div');d.appendChild(h('b','',tot[j]+'/'+all[j]));d.appendChild(h('span','',k[0]));s.appendChild(d)});
+ const d=h('div');d.appendChild(h('b','',cl+' ('+(al?Math.round(cl*1000/al)/10:0)+'%)'));d.appendChild(h('span','','Total'));s.appendChild(d);
+ $('go').disabled=$('pdf').disabled=!ok||!$('date').value}
+function dchg(){const v=$('date').value;if(!v){check();return}const [y,m,d]=v.split('-').map(Number),w=new Date(y,m-1,d).getDay();
+ $('dn').textContent=w===0?'Sunday: the weekly sheet has no Sunday row, so only the daily sheets will update.':['','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][w]+' · weekly row will be filled';check()}
+$('date').onchange=dchg;
+$('pdf').onclick=async()=>{$('pdf').disabled=true;msg('Creating PDF…');
+ try{const [y,mo,d]=$('date').value.split('-').map(Number);
+  const cl=T.map((t,i)=>cats.map((k,j)=>+document.querySelector(`#cards input[data-i="${i}"][data-j="${j}"]`).value));
+  const names=T.map((t,i)=>document.querySelector(`#cards textarea[data-i="${i}"]`).value.trim().split(/\n+/).filter(Boolean).join(', '));
+  const sum=a=>a.reduce((x,z)=>x+z,0),pc=(a,b)=>b?(Math.round(a*1000/b)/10)+'%':'-';
+  const doc=new jspdf.jsPDF({orientation:'landscape',unit:'mm',format:'a4'}),W=doc.internal.pageSize.getWidth();
+  if(logo){const im=new Image();im.src=logo;await im.decode();const hh=22;doc.addImage(logo,'PNG',12,8,hh*im.naturalWidth/im.naturalHeight,hh)}
+  doc.setFont('helvetica','bold');[[13,12],[10,18],[10,24],[12,31]].forEach((s,i)=>{doc.setFontSize(s[0]);doc.text(ttl[i]||'',W/2,s[1],{align:'center'})});
+  doc.setFontSize(10);doc.text(`Date: ${P(d)}/${P(mo)}/${y}`,W/2,38,{align:'center'});
+  const C=(c,o)=>Object.assign({content:String(c)},o||{}),rs={rowSpan:2};
+  const head=[[C('Sr. No.',rs),C('Name of Tehsil',rs),C('No. of Union Councils',rs),C('Total Villages in Tehsil',rs),...cats.map(k=>C('Villages with Population '+k[0],{colSpan:2})),C('Total Villages Cleaned Today',rs),C('Names of Villages Cleaned Today',rs)],cats.flatMap(()=>[C('Total Villages'),C('Cleaned Today')])];
+  const tv=cats.map((k,j)=>sum(T.map(t=>t.tot[j]))),cs=cats.map((k,j)=>sum(cl.map(r=>r[j])));
+  const body=T.map((t,i)=>[i+1,t.name,t.uc,sum(t.tot),...cats.flatMap((k,j)=>[t.tot[j],cl[i][j]]),sum(cl[i]),names[i]]);
+  body.push([C('TOTAL',{colSpan:2}),sum(T.map(t=>t.uc)),sum(tv),...cats.flatMap((k,j)=>[tv[j],cs[j]]),sum(cs),'']);
+  body.push([C('% of Villages Cleaned',{colSpan:4}),...cats.map((k,j)=>C(pc(cs[j],tv[j]),{colSpan:2})),C(pc(sum(cs),sum(tv))),'']);
+  doc.autoTable({head,body:body.map(r=>r.map(x=>typeof x==='object'?x:String(x))),startY:42,theme:'grid',margin:{left:12,right:12},
+   styles:{fontSize:8,halign:'center',valign:'middle',cellPadding:1.6,lineColor:[0,0,0],lineWidth:.2,textColor:0},
+   headStyles:{fillColor:[226,239,230],textColor:0,fontStyle:'bold'},columnStyles:{1:{halign:'left'},13:{cellWidth:50,halign:'left'}},
+   didParseCell:q=>{if(q.section==='body'&&q.row.index>=T.length)q.cell.styles.fontStyle='bold'}});
+  const fy=doc.lastAutoTable.finalY+22;doc.setFont('helvetica','bold');doc.setFontSize(10);
+  doc.text('Deputy Director Local Government',W-12,fy,{align:'right'});doc.text('District Jhang',W-12,fy+6,{align:'right'});
+  const out=`Cleanliness_Proforma_${P(d)}-${P(mo)}-${y}.pdf`,blob=doc.output('blob');
+  let dl=null;try{dl=window.claude&&await claude.use('downloads')}catch(_){}
+  if(dl)await dl.save({filename:out,data:blob});
+  else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=out;document.body.appendChild(a);a.click();a.remove()}
+  msg('Done: '+out)}catch(x){msg(x&&x.message||'Download was cancelled.',1)}
+ check()};
+
+$('go').onclick=async()=>{$('go').disabled=true;msg('Updating…');
+ try{const [y,mo,d]=$('date').value.split('-').map(Number),dt=new Date(y,mo-1,d),dow=dt.getDay();
+  const cl=T.map((t,i)=>cats.map((k,j)=>+document.querySelector(`#cards input[data-i="${i}"][data-j="${j}"]`).value));
+  const names=T.map((t,i)=>document.querySelector(`#cards textarea[data-i="${i}"]`).value.trim().split(/\n+/).filter(Boolean).join(', '));
+  const sum=a=>a.reduce((x,y)=>x+y,0),tv=cats.map((k,j)=>sum(T.map(t=>t.tot[j]))),cs=cats.map((k,j)=>sum(cl.map(r=>r[j])));
+  const docs=[],ms=[];for(const p of SH){const dd=parse(await zip.file(p).async('string'));docs.push(dd);ms.push(cells(dd))}
+  const [m1,m2,m3]=ms;
+  // Sheet 1 – tehsil level
+  set(m1,'A5',`Date: ${P(d)}/${P(mo)}/${y}`);
+  T.forEach((t,i)=>{cats.forEach((k,j)=>set(m1,k[2]+(9+i),cl[i][j]));set(m1,'N'+(9+i),names[i])});
+  // Sheet 2 – district daily
+  set(m2,'A5',`Date: ${P(d)} / ${P(mo)} / ${y}`);set(m2,'C9',sum(T.map(t=>t.uc)));set(m2,'D9',sum(tv));
+  cats.forEach((k,j)=>{set(m2,k[1]+'9',tv[j]);set(m2,k[2]+'9',cs[j])});
+  // Sheet 3 – weekly
+  let note='';
+  if(dow===0)note=' (Sunday: weekly sheet left unchanged)';
+  else{const mon=addDays(dt,1-dow),a=val(m3,'A5'),w=a.match(/from:\s*(\d+)\s*\/\s*(\d+)\s*\/\s*(\d+)/),wn=a.match(/Week No\.:\s*(\d+)/);
+   if(!w||!wn)throw Error('Could not read the week line in the Weekly sheet.');
+   const diff=Math.round((mon-new Date(+w[3],w[2]-1,+w[1]))/6048e5);
+   if(diff<0)throw Error('This date is in an earlier week than the file’s weekly sheet.');
+   const sat=addDays(mon,5);
+   set(m3,'A5',`Week from: ${P(mon.getDate())} / ${P(mon.getMonth()+1)} / ${mon.getFullYear()}   to:  ${P(sat.getDate())} / ${P(sat.getMonth()+1)} / ${sat.getFullYear()}          Week No.: ${+wn[1]+diff}`);
+   for(let i=0;i<6;i++){const r=9+i,dy=addDays(mon,i);
+    set(m3,'C'+r,`${P(dy.getDate())}.${P(dy.getMonth()+1)}.${dy.getFullYear()}`);set(m3,'D'+r,sum(tv));
+    cats.forEach((k,j)=>{set(m3,k[1]+r,tv[j]);if(diff>0)set(m3,k[2]+r,'')});
+    if(diff>0)set(m3,'N'+r,'');set(m3,'M'+r,{f:`F${r}+H${r}+J${r}+L${r}`})}
+   const r=8+dow;cats.forEach((k,j)=>set(m3,k[2]+r,cs[j]));
+   note=diff>0?` · new week started (Week No. ${+wn[1]+diff})`:''}
+  // clear stale formula results so Excel recalculates everything on open
+  docs.forEach(dd=>{for(const c of dd.getElementsByTagName('c'))if(c.getElementsByTagName('f').length){
+   [...c.getElementsByTagName('v')].forEach(v=>c.removeChild(v));c.removeAttribute('t')}});
+  docs.forEach((dd,i)=>zip.file(SH[i],'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'+new XMLSerializer().serializeToString(dd).replace(/^<\?xml[^>]*\?>\s*/,'')));
+  zip.file('xl/workbook.xml',(await zip.file('xl/workbook.xml').async('string')).replace(/<calcPr\b([^>]*?)\/>/,'<calcPr$1 fullCalcOnLoad="1"/>'));
+  zip.remove('xl/calcChain.xml');
+  zip.file('[Content_Types].xml',(await zip.file('[Content_Types].xml').async('string')).replace(/<Override[^>]*calcChain[^>]*\/>/,''));
+  zip.file('xl/_rels/workbook.xml.rels',(await zip.file('xl/_rels/workbook.xml.rels').async('string')).replace(/<Relationship [^>]*calcChain[^>]*\/>/,''));
+  const blob=await zip.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',compression:'DEFLATE'});
+  const dstr=`${P(d)}-${P(mo)}-${y}`,out=/\d{2}-\d{2}-\d{4}/.test(fname)?fname.replace(/\d{2}-\d{2}-\d{4}/,dstr):fname.replace(/\.xlsx$/i,'_'+dstr+'.xlsx');
+  let dl=null;try{dl=window.claude&&await claude.use('downloads')}catch(_){}
+  if(dl)await dl.save({filename:out,data:blob});
+  else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=out;document.body.appendChild(a);a.click();a.remove()}
+  msg('Done: '+out+note)}catch(x){msg(x&&x.message||'Download was cancelled.',1)}
+ $('go').disabled=false};
+</script></body></html>

@@ -1,0 +1,1487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Daily Cleanliness - Jhang UC & Village Portal (368 Villages)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- SheetJS for Excel/CSV Parsing -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f1f5f9;
+            color: #0f172a;
+        }
+        /* Custom scrollbar for tables */
+        .custom-scroll::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 6px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 6px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        .bracket-card {
+            transition: all 0.2s ease;
+        }
+        .bracket-card:hover {
+            transform: translateY(-2px);
+        }
+        .bracket-card.active-bracket {
+            box-shadow: 0 0 0 2px #0d9488;
+            border-color: #0d9488;
+            background-color: #f0fdfa;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Top Header & Navigation Bar -->
+    <header class="bg-gradient-to-r from-teal-800 via-teal-700 to-emerald-700 text-white shadow-lg sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                <div class="flex items-center gap-3">
+                    <div class="bg-white/15 p-2.5 rounded-xl backdrop-blur-sm border border-white/20">
+                        <svg class="w-7 h-7 text-teal-100" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="text-xl sm:text-2xl font-bold tracking-tight">Daily Cleanliness Portal — District Jhang</h1>
+                        <p class="text-xs sm:text-sm text-teal-100/90">Updated Master Union Council &amp; Village Directory (368 Villages) + Automated Excel Comparison</p>
+                    </div>
+                </div>
+
+                <!-- Navigation Tabs -->
+                <div class="flex bg-teal-900/50 p-1.5 rounded-xl border border-teal-600/40 self-start md:self-auto">
+                    <button id="tabBtn1" onclick="switchTab(1)" class="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all bg-white text-teal-900 shadow-sm">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 10h16M4 14h16M4 18h16"/>
+                        </svg>
+                        <span>Page 1: Master UC &amp; Village List (368)</span>
+                    </button>
+                    <button id="tabBtn2" onclick="switchTab(2)" class="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all text-teal-100 hover:text-white hover:bg-white/10">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                        </svg>
+                        <span>Page 2: Upload &amp; Compare Excel</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1">
+
+        <!-- ==========================================
+             TAB 1: MASTER UC & VILLAGE LIST (PAGE 1)
+             ========================================== -->
+        <section id="tabContent1" class="space-y-6">
+            <!-- Master KPI Summary Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Master UCs</p>
+                        <p class="text-3xl font-extrabold text-teal-700 mt-1" id="masterTotalUCs">44</p>
+                        <p class="text-xs text-slate-400 mt-1">Union Councils in Jhang</p>
+                    </div>
+                    <div class="bg-teal-50 p-3.5 rounded-xl text-teal-600">
+                        <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
+                        </svg>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Villages</p>
+                        <p class="text-3xl font-extrabold text-emerald-600 mt-1" id="masterTotalVillages">368</p>
+                        <p class="text-xs text-slate-400 mt-1">Updated Master Village List</p>
+                    </div>
+                    <div class="bg-emerald-50 p-3.5 rounded-xl text-emerald-600">
+                        <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
+                        </svg>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Population</p>
+                        <p class="text-3xl font-extrabold text-sky-600 mt-1" id="masterTotalPop">971,191</p>
+                        <p class="text-xs text-slate-400 mt-1">Across all 368 villages</p>
+                    </div>
+                    <div class="bg-sky-50 p-3.5 rounded-xl text-sky-600">
+                        <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
+                        </svg>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Households</p>
+                        <p class="text-3xl font-extrabold text-amber-600 mt-1" id="masterTotalHH">92,016</p>
+                        <p class="text-xs text-slate-400 mt-1">Total residential units</p>
+                    </div>
+                    <div class="bg-amber-50 p-3.5 rounded-xl text-amber-600">
+                        <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Search & Filter Bar -->
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1">
+                    <!-- Search Input -->
+                    <div class="relative flex-1">
+                        <svg class="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                        </svg>
+                        <input type="text" id="masterSearchInput" oninput="filterMasterTable()" placeholder="Search by Village Name, UC, or Sr#..." class="w-full pl-11 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white transition">
+                    </div>
+
+                    <!-- UC Dropdown Filter -->
+                    <div class="sm:w-64">
+                        <select id="masterUCFilter" onchange="filterMasterTable()" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white transition">
+                            <option value="ALL">All Union Councils (44 UCs)</option>
+                        </select>
+                    </div>
+
+                    <!-- Population Filter -->
+                    <div class="sm:w-56">
+                        <select id="masterPopFilter" onchange="filterMasterTable()" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white transition">
+                            <option value="ALL">All Population Sizes</option>
+                            <option value="GT3000">Population &gt; 3,000</option>
+                            <option value="2000_3000">Population 2,000 – 3,000</option>
+                            <option value="1000_2000">Population 1,000 – 2,000</option>
+                            <option value="LT1000">Population &lt; 1,000</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between md:justify-end gap-3 border-t md:border-t-0 pt-3 md:pt-0 border-slate-100">
+                    <span id="masterShowingCount" class="text-xs font-semibold text-slate-500 bg-slate-100 px-3 py-1.5 rounded-lg">Showing 368 of 368 villages</span>
+                    <button onclick="switchTab(2)" class="text-xs font-semibold bg-teal-600 hover:bg-teal-700 text-white px-3.5 py-2 rounded-xl transition shadow-sm">
+                        Go to Excel Upload &rarr;
+                    </button>
+                </div>
+            </div>
+
+            <!-- Master Table -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="overflow-x-auto max-h-[600px] custom-scroll">
+                    <table class="w-full text-left border-collapse">
+                        <thead class="bg-slate-50 border-b border-slate-200 sticky top-0 z-10">
+                            <tr>
+                                <th class="py-3.5 px-4 text-xs font-bold uppercase tracking-wider text-slate-500 w-16">Sr#</th>
+                                <th class="py-3.5 px-4 text-xs font-bold uppercase tracking-wider text-slate-500">District</th>
+                                <th class="py-3.5 px-4 text-xs font-bold uppercase tracking-wider text-slate-500">Union Council (UC)</th>
+                                <th class="py-3.5 px-4 text-xs font-bold uppercase tracking-wider text-slate-500">Village Name</th>
+                                <th class="py-3.5 px-4 text-xs font-bold uppercase tracking-wider text-slate-500 text-right">Village Population</th>
+                                <th class="py-3.5 px-4 text-xs font-bold uppercase tracking-wider text-slate-500 text-right">Households</th>
+                                <th class="py-3.5 px-4 text-xs font-bold uppercase tracking-wider text-slate-500 text-center">Pop. Category</th>
+                            </tr>
+                        </thead>
+                        <tbody id="masterTableBody" class="divide-y divide-slate-100 text-sm">
+                            <!-- Populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+
+        <!-- ==========================================
+             TAB 2: UPLOAD & COMPARE EXCEL (PAGE 2)
+             ========================================== -->
+        <section id="tabContent2" class="space-y-6 hidden">
+
+            <!-- File Upload & Sample Test Box -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-center">
+                    <!-- Left 2 Cols: Drag & Drop Upload -->
+                    <div id="dropZone" class="lg:col-span-2 border-2 border-dashed border-teal-300 hover:border-teal-500 bg-teal-50/40 hover:bg-teal-50/70 transition rounded-2xl p-6 text-center cursor-pointer" onclick="document.getElementById('excelFileInput').click()">
+                        <input type="file" id="excelFileInput" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleFileSelect(event)">
+                        <div class="w-12 h-12 rounded-2xl bg-teal-600/10 text-teal-700 flex items-center justify-center mx-auto mb-3">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+                            </svg>
+                        </div>
+                        <h3 class="text-base font-bold text-slate-800">Click to Upload MS Excel / CSV File (.xlsx, .xls, .csv)</h3>
+                        <p class="text-xs text-slate-500 mt-1">We automatically match uploaded UCs &amp; Villages with the Page 1 Master List (all 368 villages) and retrieve their exact population.</p>
+                        <div class="mt-4 inline-flex items-center gap-2 bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-sm transition">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+                            </svg>
+                            <span>Browse Excel / CSV File</span>
+                        </div>
+                        <p id="uploadedFileNameBadge" class="mt-3 text-xs font-semibold text-teal-800 hidden"></p>
+                    </div>
+
+                    <!-- Right Col: Quick Demo / Column Mapper -->
+                    <div class="bg-slate-50 rounded-2xl p-5 border border-slate-200 space-y-4">
+                        <div>
+                            <span class="text-xs font-bold uppercase tracking-wider text-teal-700 bg-teal-100 px-2.5 py-1 rounded-md">Instant Demo</span>
+                            <h4 class="text-sm font-bold text-slate-800 mt-2">Don't have a file handy right now?</h4>
+                            <p class="text-xs text-slate-500 mt-1">Test the comparison engine with a sample subset or the full 368-village master list.</p>
+                        </div>
+                        <div class="flex flex-col sm:flex-row lg:flex-col gap-2">
+                            <button onclick="loadSampleTest('SUBSET')" class="w-full py-2.5 px-3 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 rounded-xl text-xs font-semibold transition flex items-center justify-center gap-2 shadow-sm">
+                                <svg class="w-4 h-4 text-teal-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                                </svg>
+                                <span>Test Sample Upload (120 Villages)</span>
+                            </button>
+                            <button onclick="loadSampleTest('FULL')" class="w-full py-2.5 px-3 bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 rounded-xl text-xs font-semibold transition flex items-center justify-center gap-2">
+                                <svg class="w-4 h-4 text-teal-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                </svg>
+                                <span>Test Full Master File (368 Villages / 44 UCs)</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Column Mapping Bar (Appears once an Excel file is loaded) -->
+                <div id="columnMapperBar" class="mt-5 pt-4 border-t border-slate-200 hidden">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                            <span class="text-xs font-semibold text-slate-700">Detected Columns (Adjust if your file uses different headers):</span>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-3">
+                            <div class="flex items-center gap-2">
+                                <label class="text-xs font-semibold text-slate-500">Sheet:</label>
+                                <select id="sheetSelector" onchange="onSheetChange()" class="px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-medium text-slate-800"></select>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <label class="text-xs font-semibold text-slate-500">UC Column:</label>
+                                <select id="ucColSelector" onchange="reRunComparisonFromSelectors()" class="px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-medium text-slate-800"></select>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <label class="text-xs font-semibold text-slate-500">Village Column:</label>
+                                <select id="villageColSelector" onchange="reRunComparisonFromSelectors()" class="px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-medium text-slate-800"></select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Error / Status Message Box -->
+                <div id="errorBox" class="mt-4 bg-rose-50 border border-rose-200 text-rose-700 px-4 py-3 rounded-xl text-xs font-medium hidden"></div>
+            </div>
+
+            <!-- COMPARISON RESULTS CONTAINER -->
+            <div id="comparisonResults" class="space-y-6 hidden">
+
+                <!-- 1. Top Summary KPI Cards -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <!-- UCs in Uploaded File -->
+                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">UCs in Uploaded File</span>
+                            <span class="bg-teal-100 text-teal-800 text-xs font-bold px-2.5 py-0.5 rounded-full">Uploaded</span>
+                        </div>
+                        <p class="text-3xl font-extrabold text-teal-700 mt-2" id="kpiUploadedUCs">0</p>
+                        <p class="text-xs text-slate-500 mt-1" id="kpiUploadedUCsSub">Out of 44 Master UCs</p>
+                    </div>
+
+                    <!-- UCs NOT in Uploaded File -->
+                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">UCs NOT in Uploaded File</span>
+                            <span class="bg-rose-100 text-rose-700 text-xs font-bold px-2.5 py-0.5 rounded-full">Missing UCs</span>
+                        </div>
+                        <p class="text-3xl font-extrabold text-rose-600 mt-2" id="kpiMissingUCs">0</p>
+                        <p class="text-xs text-slate-500 mt-1">Master UCs absent from upload</p>
+                    </div>
+
+                    <!-- Count of Villages from Uploaded File -->
+                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Villages in Uploaded File</span>
+                            <span class="bg-sky-100 text-sky-800 text-xs font-bold px-2.5 py-0.5 rounded-full">Total Villages</span>
+                        </div>
+                        <p class="text-3xl font-extrabold text-sky-700 mt-2" id="kpiUploadedVillages">0</p>
+                        <p class="text-xs text-slate-500 mt-1" id="kpiMatchedVillagesSub">0 matched with Page 1 Master List</p>
+                    </div>
+
+                    <!-- Total Population of Uploaded Villages (From Page 1) -->
+                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Uploaded Villages Pop.</span>
+                            <span class="bg-emerald-100 text-emerald-800 text-xs font-bold px-2.5 py-0.5 rounded-full">From Page 1</span>
+                        </div>
+                        <p class="text-3xl font-extrabold text-emerald-600 mt-2" id="kpiUploadedPop">0</p>
+                        <p class="text-xs text-slate-500 mt-1">Sum of Page 1 population for upload</p>
+                    </div>
+                </div>
+
+                <!-- 2. Population Breakdown Section (Picked from Page 1 Master List) -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-100">
+                        <div>
+                            <h2 class="text-lg font-bold text-slate-800">Summary of Uploaded Villages by Population (Picked from Page 1 Master List)</h2>
+                            <p class="text-xs text-slate-500 mt-0.5">Each uploaded village is compared against the 368 villages on Page 1 to retrieve its official population. Click any card below to filter the village list.</p>
+                        </div>
+                        <span id="unmatchedVillageAlert" class="hidden text-xs font-semibold bg-amber-100 text-amber-800 px-3 py-1.5 rounded-xl border border-amber-200"></span>
+                    </div>
+
+                    <!-- 4 Population Bracket Cards -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-5">
+                        <!-- > 3000 -->
+                        <div id="bracketCard_GT3000" onclick="filterUploadedByBracket('GT3000')" class="bracket-card cursor-pointer rounded-2xl p-5 border border-slate-200 bg-gradient-to-br from-teal-50/70 to-white">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-bold uppercase tracking-wider text-teal-800">Bracket 1</span>
+                                <span id="pct_GT3000" class="text-xs font-bold bg-teal-100 text-teal-800 px-2 py-0.5 rounded-md">0%</span>
+                            </div>
+                            <p class="text-sm font-bold text-slate-700 mt-2">Population &gt; 3,000</p>
+                            <div class="flex items-baseline justify-between mt-3">
+                                <span id="count_GT3000" class="text-3xl font-extrabold text-teal-700">0</span>
+                                <span class="text-xs text-slate-500 font-medium">Villages</span>
+                            </div>
+                            <div class="w-full bg-slate-200 h-2 rounded-full mt-3 overflow-hidden">
+                                <div id="bar_GT3000" class="bg-teal-600 h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+                            </div>
+                        </div>
+
+                        <!-- 2000 to 3000 -->
+                        <div id="bracketCard_2000_3000" onclick="filterUploadedByBracket('2000_3000')" class="bracket-card cursor-pointer rounded-2xl p-5 border border-slate-200 bg-gradient-to-br from-sky-50/70 to-white">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-bold uppercase tracking-wider text-sky-800">Bracket 2</span>
+                                <span id="pct_2000_3000" class="text-xs font-bold bg-sky-100 text-sky-800 px-2 py-0.5 rounded-md">0%</span>
+                            </div>
+                            <p class="text-sm font-bold text-slate-700 mt-2">Population 2,000 to 3,000</p>
+                            <div class="flex items-baseline justify-between mt-3">
+                                <span id="count_2000_3000" class="text-3xl font-extrabold text-sky-700">0</span>
+                                <span class="text-xs text-slate-500 font-medium">Villages</span>
+                            </div>
+                            <div class="w-full bg-slate-200 h-2 rounded-full mt-3 overflow-hidden">
+                                <div id="bar_2000_3000" class="bg-sky-600 h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+                            </div>
+                        </div>
+
+                        <!-- 1000 to 2000 -->
+                        <div id="bracketCard_1000_2000" onclick="filterUploadedByBracket('1000_2000')" class="bracket-card cursor-pointer rounded-2xl p-5 border border-slate-200 bg-gradient-to-br from-indigo-50/70 to-white">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-bold uppercase tracking-wider text-indigo-800">Bracket 3</span>
+                                <span id="pct_1000_2000" class="text-xs font-bold bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded-md">0%</span>
+                            </div>
+                            <p class="text-sm font-bold text-slate-700 mt-2">Population 1,000 to 2,000</p>
+                            <div class="flex items-baseline justify-between mt-3">
+                                <span id="count_1000_2000" class="text-3xl font-extrabold text-indigo-700">0</span>
+                                <span class="text-xs text-slate-500 font-medium">Villages</span>
+                            </div>
+                            <div class="w-full bg-slate-200 h-2 rounded-full mt-3 overflow-hidden">
+                                <div id="bar_1000_2000" class="bg-indigo-600 h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+                            </div>
+                        </div>
+
+                        <!-- < 1000 -->
+                        <div id="bracketCard_LT1000" onclick="filterUploadedByBracket('LT1000')" class="bracket-card cursor-pointer rounded-2xl p-5 border border-slate-200 bg-gradient-to-br from-amber-50/70 to-white">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-bold uppercase tracking-wider text-amber-800">Bracket 4</span>
+                                <span id="pct_LT1000" class="text-xs font-bold bg-amber-100 text-amber-800 px-2 py-0.5 rounded-md">0%</span>
+                            </div>
+                            <p class="text-sm font-bold text-slate-700 mt-2">Population &lt; 1,000</p>
+                            <div class="flex items-baseline justify-between mt-3">
+                                <span id="count_LT1000" class="text-3xl font-extrabold text-amber-600">0</span>
+                                <span class="text-xs text-slate-500 font-medium">Villages</span>
+                            </div>
+                            <div class="w-full bg-slate-200 h-2 rounded-full mt-3 overflow-hidden">
+                                <div id="bar_LT1000" class="bg-amber-500 h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. Two Side-by-Side Tables: UC-Wise Village Count & Missing UCs -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- Left: Count of Villages UC-wise (From Uploaded File) -->
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
+                        <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+                            <div>
+                                <h3 class="text-base font-bold text-slate-800">Count of Villages UC-Wise (Uploaded File)</h3>
+                                <p class="text-xs text-slate-500 mt-0.5">Breakdown of villages and Page 1 population per UC</p>
+                            </div>
+                            <span id="ucWiseBadge" class="text-xs font-bold bg-teal-50 text-teal-700 px-3 py-1 rounded-lg border border-teal-200">0 UCs</span>
+                        </div>
+                        <div class="overflow-y-auto max-h-96 custom-scroll flex-1">
+                            <table class="w-full text-left border-collapse">
+                                <thead class="bg-slate-50 border-b border-slate-200 sticky top-0 z-10">
+                                    <tr>
+                                        <th class="py-3 px-4 text-xs font-bold uppercase text-slate-500 w-12">#</th>
+                                        <th class="py-3 px-4 text-xs font-bold uppercase text-slate-500">Union Council (UC)</th>
+                                        <th class="py-3 px-4 text-xs font-bold uppercase text-slate-500 text-right">Villages Count</th>
+                                        <th class="py-3 px-4 text-xs font-bold uppercase text-slate-500 text-right">Page 1 Pop.</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="ucWiseTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Right: UCs NOT in Uploaded File -->
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
+                        <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+                            <div>
+                                <h3 class="text-base font-bold text-slate-800">UCs Not in Uploaded File (Missing from Upload)</h3>
+                                <p class="text-xs text-slate-500 mt-0.5">Master UCs from Page 1 that were not present in the uploaded file</p>
+                            </div>
+                            <span id="missingUCsBadge" class="text-xs font-bold bg-rose-50 text-rose-700 px-3 py-1 rounded-lg border border-rose-200">0 Missing</span>
+                        </div>
+                        <div class="overflow-y-auto max-h-96 custom-scroll flex-1">
+                            <table class="w-full text-left border-collapse">
+                                <thead class="bg-slate-50 border-b border-slate-200 sticky top-0 z-10">
+                                    <tr>
+                                        <th class="py-3 px-4 text-xs font-bold uppercase text-slate-500 w-12">#</th>
+                                        <th class="py-3 px-4 text-xs font-bold uppercase text-slate-500">Missing Master Union Council</th>
+                                        <th class="py-3 px-4 text-xs font-bold uppercase text-slate-500 text-right">Master Villages</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="missingUCsTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. Detailed Village Comparison & Population Lookup Table -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                            <h3 class="text-base font-bold text-slate-800">Detailed Uploaded Villages &amp; Page 1 Population Lookup</h3>
+                            <p class="text-xs text-slate-500 mt-0.5">Shows every village from your uploaded file and the exact population matched from Page 1</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <select id="detailBracketFilter" onchange="renderDetailedComparisonTable()" class="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700">
+                                <option value="ALL">Show All Uploaded Villages</option>
+                                <option value="GT3000">Population &gt; 3,000</option>
+                                <option value="2000_3000">Population 2,000 to 3,000</option>
+                                <option value="1000_2000">Population 1,000 to 2,000</option>
+                                <option value="LT1000">Population &lt; 1,000</option>
+                                <option value="UNMATCHED">Unmatched Villages Only</option>
+                            </select>
+                            <input type="text" id="detailSearchInput" oninput="renderDetailedComparisonTable()" placeholder="Filter uploaded villages..." class="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-teal-500">
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto max-h-[500px] custom-scroll">
+                        <table class="w-full text-left border-collapse">
+                            <thead class="bg-slate-50 border-b border-slate-200 sticky top-0 z-10">
+                                <tr>
+                                    <th class="py-3 px-4 text-xs font-bold uppercase text-slate-500 w-14">#</th>
+                                    <th class="py-3 px-4 text-xs font-bold uppercase text-slate-500">Uploaded UC</th>
+                                    <th class="py-3 px-4 text-xs font-bold uppercase text-slate-500">Uploaded Village Name</th>
+                                    <th class="py-3 px-4 text-xs font-bold uppercase text-slate-500">Matched Page 1 Village</th>
+                                    <th class="py-3 px-4 text-xs font-bold uppercase text-slate-500 text-right">Page 1 Population</th>
+                                    <th class="py-3 px-4 text-xs font-bold uppercase text-slate-500 text-center">Population Bracket</th>
+                                </tr>
+                            </thead>
+                            <tbody id="detailedComparisonBody" class="divide-y divide-slate-100 text-sm"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 py-4 mt-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-2">
+            <span>Daily Cleanliness Monitoring Portal — District Jhang (44 UCs, 368 Villages, Updated Master List)</span>
+            <span>Ready for Google Sites Embed</span>
+        </div>
+    </footer>
+
+    <!-- ==========================================
+         APPLICATION LOGIC & COMPLETE 368-ROW DATA
+         ========================================== -->
+    <script>
+        // Complete 368-Row Master Data from export-Villages-23-11-2026-14_07_28.csv: [sr, uc, village, pop, hh]
+        const RAW_MASTER = [
+            [1, "UC-8, Mukhiana, Jhang", "Chak 261/JB", 3175, 250],
+            [2, "UC-8, Mukhiana, Jhang", "Mukhiana", 11037, 610],
+            [3, "UC-36, Kot Khan, Jhang", "Tibba Dhup Sarri", 1975, 145],
+            [4, "UC-6, Khewa, Jhang", "Jogera", 220, 35],
+            [5, "UC-6, Khewa, Jhang", "Bindi Said Jalal", 559, 90],
+            [6, "UC-6, Khewa, Jhang", "Bela Ratter", 213, 43],
+            [7, "UC-15, Civil Station, Jhang", "Jhang Chak Janubi", 3950, 320],
+            [8, "UC-24, Ashaba, Jhang", "MOUZA RORANWALI", 6780, 620],
+            [9, "UC-24, Ashaba, Jhang", "ASHABA JANUBI", 5560, 590],
+            [10, "UC-25, Lak Badhar, Jhang", "Lak badhar", 9726, 1320],
+            [11, "UC-19, Basti Ghazi Shah, Jhang", "Bagh Rural", 287, 54],
+            [12, "UC-43, Dhoori Wala, Jhang", "Bhutta", 76, 15],
+            [13, "UC-43, Dhoori Wala, Jhang", "Dhori Wala", 1350, 110],
+            [14, "UC-43, Dhoori Wala, Jhang", "Kolar", 1508, 115],
+            [15, "UC-42, Chatta, Jhang", "Chatta", 3497, 240],
+            [16, "UC-31, Massan, Jhang", "Odhoana", 413, 123],
+            [17, "UC-31, Massan, Jhang", "Topa Bela Gharbi", 336, 75],
+            [18, "UC-31, Massan, Jhang", "Obhan Wala", 145, 32],
+            [19, "UC-31, Massan, Jhang", "Nonari", 14, 9],
+            [20, "UC-31, Massan, Jhang", "Mehram Sial", 767, 198],
+            [21, "UC-31, Massan, Jhang", "Massan", 3143, 149],
+            [22, "UC-31, Massan, Jhang", "Lala Johla", 1182, 156],
+            [23, "UC-31, Massan, Jhang", "Kot Bahadar Shumali", 575, 158],
+            [24, "UC-31, Massan, Jhang", "Khichiana", 233, 230],
+            [25, "UC-31, Massan, Jhang", "Karmoana", 168, 123],
+            [26, "UC-31, Massan, Jhang", "Jhugy Rang Shah", 210, 13],
+            [27, "UC-31, Massan, Jhang", "Jharki", 913, 188],
+            [28, "UC-31, Massan, Jhang", "Haveli Ghulam Jannat", 279, 87],
+            [29, "UC-31, Massan, Jhang", "Dhidoana", 509, 177],
+            [30, "UC-31, Massan, Jhang", "Chori Noon", 569, 122],
+            [31, "UC-31, Massan, Jhang", "Chak Sialan", 585, 112],
+            [32, "UC-31, Massan, Jhang", "Chak Said Behram", 333, 64],
+            [33, "UC-31, Massan, Jhang", "Chak Pir Behlol", 1290, 212],
+            [34, "UC-31, Massan, Jhang", "Chak Madarsa", 80, 33],
+            [35, "UC-31, Massan, Jhang", "Chak Ganaish Das", 288, 21],
+            [36, "UC-31, Massan, Jhang", "Chak Darzi", 1031, 258],
+            [37, "UC-31, Massan, Jhang", "Bela Sadhana", 418, 104],
+            [38, "UC-31, Massan, Jhang", "Bela chanid Nath", 27, 8],
+            [39, "UC-16, Kot Sai Singh, Jhang", "Kot Sai Singh", 20068, 1250],
+            [40, "UC-16, Kot Sai Singh, Jhang", "Chak No. 270/JB", 3449, 289],
+            [41, "UC-16, Kot Sai Singh, Jhang", "Chak No. 269/JB", 3815, 285],
+            [42, "UC-16, Kot Sai Singh, Jhang", "Chak No.268/JB", 5354, 385],
+            [43, "UC-14, Pakkey Wala, Jhang", "Bela Mirjana", 69, 15],
+            [44, "UC-14, Pakkey Wala, Jhang", "Dhoin Saidan Shah", 59, 20],
+            [45, "UC-14, Pakkey Wala, Jhang", "Topa Bela Sharqi", 180, 34],
+            [46, "UC-14, Pakkey Wala, Jhang", "Nekokara", 444, 50],
+            [47, "UC-14, Pakkey Wala, Jhang", "Jandran", 1097, 55],
+            [48, "UC-14, Pakkey Wala, Jhang", "Douka", 800, 52],
+            [49, "UC-14, Pakkey Wala, Jhang", "Bela Jhabana", 890, 35],
+            [50, "UC-14, Pakkey Wala, Jhang", "Kul Korai", 2250, 87],
+            [51, "UC-14, Pakkey Wala, Jhang", "Chutala", 250, 45],
+            [52, "UC-14, Pakkey Wala, Jhang", "Thatha Mahla", 718, 109],
+            [53, "UC-14, Pakkey Wala, Jhang", "Khana Bati", 1470, 56],
+            [54, "UC-14, Pakkey Wala, Jhang", "Patoana", 1720, 142],
+            [55, "UC-14, Pakkey Wala, Jhang", "Wagha Kaleka", 560, 46],
+            [56, "UC-14, Pakkey Wala, Jhang", "Habib", 2300, 207],
+            [57, "UC-14, Pakkey Wala, Jhang", "Pakay Wala", 2800, 207],
+            [58, "UC-36, Kot Khan, Jhang", "Turbat Haji Shah", 5111, 285],
+            [59, "UC-36, Kot Khan, Jhang", "Thathi Said Behram", 301, 48],
+            [60, "UC-36, Kot Khan, Jhang", "Bhagat Ram Jas", 327, 48],
+            [61, "UC-36, Kot Khan, Jhang", "Mall Sultan", 246, 29],
+            [62, "UC-36, Kot Khan, Jhang", "Laghari", 1369, 196],
+            [63, "UC-36, Kot Khan, Jhang", "Kalaira", 1031, 139],
+            [64, "UC-36, Kot Khan, Jhang", "Silmana", 1135, 146],
+            [65, "UC-36, Kot Khan, Jhang", "Thathi Panah", 844, 112],
+            [66, "UC-36, Kot Khan, Jhang", "Jangal Katian Wala", 132, 19],
+            [67, "UC-36, Kot Khan, Jhang", "Kilcha", 259, 36],
+            [68, "UC-36, Kot Khan, Jhang", "Chak Balochan Wala", 2995, 198],
+            [69, "UC-36, Kot Khan, Jhang", "Haveli Dewan", 3715, 215],
+            [70, "UC-36, Kot Khan, Jhang", "Kala Bali", 635, 110],
+            [71, "UC-36, Kot Khan, Jhang", "Guniana", 3150, 310],
+            [72, "UC-36, Kot Khan, Jhang", "Lang Shumali", 1147, 222],
+            [73, "UC-36, Kot Khan, Jhang", "Chak Aliana", 719, 172],
+            [74, "UC-44, Kot Esa Shah, Jhang", "Kotla Afghana", 282, 18],
+            [75, "UC-36, Kot Khan, Jhang", "Kot Khan", 2788, 210],
+            [76, "UC-44, Kot Esa Shah, Jhang", "Bhokni Shokni", 297, 38],
+            [77, "UC-44, Kot Esa Shah, Jhang", "Jahangir Pur", 237, 24],
+            [78, "UC-44, Kot Esa Shah, Jhang", "Qureshi", 92, 13],
+            [79, "UC-44, Kot Esa Shah, Jhang", "Nadha Ghar", 1770, 267],
+            [80, "UC-44, Kot Esa Shah, Jhang", "Bori", 1492, 217],
+            [81, "UC-44, Kot Esa Shah, Jhang", "Mari", 275, 32],
+            [82, "UC-35, Chund Bharwana, Jhang", "Dadoana Khona", 900, 148],
+            [83, "UC-44, Kot Esa Shah, Jhang", "Jan Muhammad Kohna", 160, 23],
+            [84, "UC-35, Chund Bharwana, Jhang", "Bela Qureshi", 842, 134],
+            [85, "UC-44, Kot Esa Shah, Jhang", "Jan Muhammad Nau", 657, 79],
+            [86, "UC-44, Kot Esa Shah, Jhang", "Bhon", 3268, 587],
+            [87, "UC-44, Kot Esa Shah, Jhang", "Jhok Daya", 745, 76],
+            [88, "UC-44, Kot Esa Shah, Jhang", "Bonga Tatari", 635, 42],
+            [89, "UC-44, Kot Esa Shah, Jhang", "Dhokar", 790, 98],
+            [90, "UC-44, Kot Esa Shah, Jhang", "Jhok Usman", 609, 55],
+            [91, "UC-11, Chak 182/JB Mochi Wala, Jhang", "Chak No.214/JB", 8510, 610],
+            [92, "UC-44, Kot Esa Shah, Jhang", "Sargana", 1172, 143],
+            [93, "UC-44, Kot Esa Shah, Jhang", "Kot essa Shah", 4206, 267],
+            [94, "UC-11, Chak 182/JB Mochi Wala, Jhang", "Chak No.213/JB", 3127, 295],
+            [95, "UC-11, Chak 182/JB Mochi Wala, Jhang", "Chak No.183/JB", 2309, 189],
+            [96, "UC-39, Pabbar Wala, Jhang", "Janagal Kutab", 1730, 178],
+            [97, "UC-39, Pabbar Wala, Jhang", "Berwali", 1250, 177],
+            [98, "UC-11, Chak 182/JB Mochi Wala, Jhang", "Chak No.182/JB", 1929, 210],
+            [99, "UC-39, Pabbar Wala, Jhang", "Qutab", 2153, 193],
+            [100, "UC-39, Pabbar Wala, Jhang", "Murad Wala", 1516, 212],
+            [101, "UC-11, Chak 182/JB Mochi Wala, Jhang", "Chak No.181/JB", 4141, 189],
+            [102, "UC-39, Pabbar Wala, Jhang", "Kangra", 1722, 219],
+            [103, "UC-11, Chak 182/JB Mochi Wala, Jhang", "Chak No.180/JB", 1573, 189],
+            [104, "UC-39, Pabbar Wala, Jhang", "Onara", 1904, 191],
+            [105, "UC-39, Pabbar Wala, Jhang", "Thatha Jhabana", 5517, 327],
+            [106, "UC-39, Pabbar Wala, Jhang", "Ali Pur", 3960, 307],
+            [107, "UC-39, Pabbar Wala, Jhang", "Mouza Sialanwala", 1390, 176],
+            [108, "UC-34, Qadir Pur Bakhsha, Jhang", "Qadir Pur Kacha", 1282, 151],
+            [109, "UC-34, Qadir Pur Bakhsha, Jhang", "Qadir Pur Bakhsha", 5094, 860],
+            [110, "UC-34, Qadir Pur Bakhsha, Jhang", "Sabar", 1075, 76],
+            [111, "UC-35, Chund Bharwana, Jhang", "Bili Naulan Par", 136, 26],
+            [112, "UC-34, Qadir Pur Bakhsha, Jhang", "bhamb", 1446, 95],
+            [113, "UC-34, Qadir Pur Bakhsha, Jhang", "Douka Balochan", 1953, 290],
+            [114, "UC-35, Chund Bharwana, Jhang", "Kharkan", 936, 145],
+            [115, "UC-34, Qadir Pur Bakhsha, Jhang", "Monda", 1125, 103],
+            [116, "UC-34, Qadir Pur Bakhsha, Jhang", "sharinh", 2187, 210],
+            [117, "UC-35, Chund Bharwana, Jhang", "Jehan Khan", 1259, 214],
+            [118, "UC-35, Chund Bharwana, Jhang", "Pepal Wala", 605, 80],
+            [119, "UC-39, Pabbar Wala, Jhang", "Chak Hamza", 2469, 197],
+            [120, "UC-35, Chund Bharwana, Jhang", "Budhi Thathi", 2525, 245],
+            [121, "UC-39, Pabbar Wala, Jhang", "Pabbar Wala", 6080, 387],
+            [122, "UC-35, Chund Bharwana, Jhang", "Chak Syedan Wala", 1732, 242],
+            [123, "UC-35, Chund Bharwana, Jhang", "Kachian", 711, 118],
+            [124, "UC-35, Chund Bharwana, Jhang", "Chak Rasool Pur", 2273, 205],
+            [125, "UC-35, Chund Bharwana, Jhang", "Thatha Kuriana", 2842, 381],
+            [126, "UC-35, Chund Bharwana, Jhang", "Hassan Khan", 6604, 685],
+            [127, "UC-35, Chund Bharwana, Jhang", "Chund Bharwana", 10515, 885],
+            [128, "UC-13, Sheikh Chohar, Jhang", "Sheikh Chuhar", 6723, 750],
+            [129, "UC-13, Sheikh Chohar, Jhang", "Chak Koriana Shumali", 13706, 1713],
+            [130, "UC-13, Sheikh Chohar, Jhang", "Chak Koriana Janubi", 3705, 202],
+            [131, "UC-1, Chak 159/JB, Jhang", "Chak No. 232/JB", 3786, 250],
+            [132, "UC-1, Chak 159/JB, Jhang", "Chak No. 231/JB", 2582, 230],
+            [133, "UC-1, Chak 159/JB, Jhang", "Chak No. 230/JB", 2450, 210],
+            [134, "UC-1, Chak 159/JB, Jhang", "Chak No.163/JB", 2080, 180],
+            [135, "UC-1, Chak 159/JB, Jhang", "Chak No.162/JB", 1250, 156],
+            [136, "UC-1, Chak 159/JB, Jhang", "Chak No.161/JB", 2305, 175],
+            [137, "UC-1, Chak 159/JB, Jhang", "Chak No.160/JB", 2250, 175],
+            [138, "UC-1, Chak 159/JB, Jhang", "Chak No.159/JB", 1950, 175],
+            [139, "UC-40, Kari Wala, Jhang", "Tahli Dolat Khan", 314, 18],
+            [140, "UC-40, Kari Wala, Jhang", "Shah Murad", 882, 80],
+            [141, "UC-40, Kari Wala, Jhang", "Lateef Pur", 1975, 200],
+            [142, "UC-40, Kari Wala, Jhang", "Kari Wala", 7986, 600],
+            [143, "UC-40, Kari Wala, Jhang", "Kot Mohla", 410, 30],
+            [144, "UC-40, Kari Wala, Jhang", "Jhanda", 347, 25],
+            [145, "UC-40, Kari Wala, Jhang", "Ghori Wala", 1313, 100],
+            [146, "UC-40, Kari Wala, Jhang", "Mahabali", 1156, 80],
+            [147, "UC-40, Kari Wala, Jhang", "Chak Bhattian", 974, 80],
+            [148, "UC-40, Kari Wala, Jhang", "Bhawana Weran", 255, 15],
+            [149, "UC-40, Kari Wala, Jhang", "Ratta Matta Janubi", 6382, 550],
+            [150, "UC-32, Haveli Sheikh Rajoo, Jhang", "Kot Sahib", 373, 52],
+            [151, "UC-32, Haveli Sheikh Rajoo, Jhang", "Bela Khutiana", 52, 10],
+            [152, "UC-32, Haveli Sheikh Rajoo, Jhang", "Khutiana", 1208, 172],
+            [153, "UC-32, Haveli Sheikh Rajoo, Jhang", "Shahana", 166, 30],
+            [154, "UC-32, Haveli Sheikh Rajoo, Jhang", "Ghoghiana", 433, 62],
+            [155, "UC-32, Haveli Sheikh Rajoo, Jhang", "Najabat", 547, 75],
+            [156, "UC-32, Haveli Sheikh Rajoo, Jhang", "Beli Ahmad Khan", 884, 105],
+            [157, "UC-32, Haveli Sheikh Rajoo, Jhang", "Bhurana", 717, 88],
+            [158, "UC-32, Haveli Sheikh Rajoo, Jhang", "Kot Sukha", 547, 65],
+            [159, "UC-32, Haveli Sheikh Rajoo, Jhang", "Sai Sarwar", 1955, 105],
+            [160, "UC-32, Haveli Sheikh Rajoo, Jhang", "Salyana", 2015, 295],
+            [161, "UC-32, Haveli Sheikh Rajoo, Jhang", "Bohri Ghulam Jahaniyan", 326, 46],
+            [162, "UC-32, Haveli Sheikh Rajoo, Jhang", "Wasil Shah", 279, 25],
+            [163, "UC-32, Haveli Sheikh Rajoo, Jhang", "Talwarra", 1968, 250],
+            [164, "UC-32, Haveli Sheikh Rajoo, Jhang", "Thathi Shah Shakoor", 1321, 145],
+            [165, "UC-32, Haveli Sheikh Rajoo, Jhang", "Chak Jalal Din", 2005, 240],
+            [166, "UC-32, Haveli Sheikh Rajoo, Jhang", "Haveli Sheikh Raju", 5306, 570],
+            [167, "UC-27, Mansoor Sial, Jhang", "Bela Baggar", 280, 37],
+            [168, "UC-27, Mansoor Sial, Jhang", "Bela Bungush", 1743, 179],
+            [169, "UC-27, Mansoor Sial, Jhang", "Mehran wala", 727, 117],
+            [170, "UC-27, Mansoor Sial, Jhang", "Bela Mohal", 648, 83],
+            [171, "UC-27, Mansoor Sial, Jhang", "Mohal", 1579, 172],
+            [172, "UC-27, Mansoor Sial, Jhang", "Samundri Kalan", 1475, 236],
+            [173, "UC-27, Mansoor Sial, Jhang", "Deraj", 860, 149],
+            [174, "UC-27, Mansoor Sial, Jhang", "Dhoien Muhammad", 4516, 385],
+            [175, "UC-27, Mansoor Sial, Jhang", "Mansoor Sial", 7120, 545],
+            [176, "UC-41, Mahar Wali, Jhang", "Chak Dolat Khan", 4688, 297],
+            [177, "UC-41, Mahar Wali, Jhang", "Ramana", 8412, 437],
+            [178, "UC-41, Mahar Wali, Jhang", "Mahar Wali", 9732, 687],
+            [179, "UC-41, Mahar Wali, Jhang", "Hisam", 3252, 198],
+            [180, "UC-19, Basti Ghazi Shah, Jhang", "Chak No.476/JB", 3067, 310],
+            [181, "UC-19, Basti Ghazi Shah, Jhang", "Athu", 821, 139],
+            [182, "UC-19, Basti Ghazi Shah, Jhang", "Nanak Sar", 933, 123],
+            [183, "UC-19, Basti Ghazi Shah, Jhang", "Chak No.457/JB", 5357, 550],
+            [184, "UC-19, Basti Ghazi Shah, Jhang", "Chak No.460/JB", 2888, 462],
+            [185, "UC-19, Basti Ghazi Shah, Jhang", "Basti Shah Shakoor", 6126, 495],
+            [186, "UC-19, Basti Ghazi Shah, Jhang", "Basti Ghazi Shah", 4153, 460],
+            [187, "UC-12, Chak 265/JB, Jhang", "Chak No.219/JB", 4572, 807],
+            [188, "UC-12, Chak 265/JB, Jhang", "Chak No.267/JB", 7374, 1125],
+            [189, "UC-12, Chak 265/JB, Jhang", "Chak No.266/JB", 3234, 543],
+            [190, "UC-12, Chak 265/JB, Jhang", "Chak No.265/JB", 4020, 615],
+            [191, "UC-12, Chak 265/JB, Jhang", "Chak No.264/JB", 2060, 278],
+            [192, "UC-12, Chak 265/JB, Jhang", "Chak No.263/JB", 3058, 508],
+            [193, "UC-4, Chak 259/JB, Jhang", "Chak No.165/JB", 1980, 200],
+            [194, "UC-4, Chak 259/JB, Jhang", "Chak No.260/JB", 1250, 150],
+            [195, "UC-4, Chak 259/JB, Jhang", "Chak No.258/JB", 892, 88],
+            [196, "UC-4, Chak 259/JB, Jhang", "Chak No.233/JB", 1800, 305],
+            [197, "UC-4, Chak 259/JB, Jhang", "Chak No. 464/JB", 1750, 250],
+            [198, "UC-4, Chak 259/JB, Jhang", "Chak No.257/JB", 1750, 200],
+            [199, "UC-4, Chak 259/JB, Jhang", "Chak No.259/JB", 1540, 265],
+            [200, "UC-9, Chak 175/JB, Jhang", "Chak No.175/JB", 6790, 754],
+            [201, "UC-9, Chak 175/JB, Jhang", "Chak No.173/JB", 3616, 452],
+            [202, "UC-9, Chak 175/JB, Jhang", "Chak No.172/JB", 2438, 304],
+            [203, "UC-9, Chak 175/JB, Jhang", "Chak No.171/JB", 2880, 360],
+            [204, "UC-9, Chak 175/JB, Jhang", "Chak No 174/JB", 2216, 277],
+            [205, "UC-17, Chak 215/JB, Jhang", "Chak # 218/JB", 650, 85],
+            [206, "UC-17, Chak 215/JB, Jhang", "Chak # 215/JB", 1896, 337],
+            [207, "UC-17, Chak 215/JB, Jhang", "Chak # 217/JB", 1386, 247],
+            [208, "UC-17, Chak 215/JB, Jhang", "Chak # 216/JB", 3914, 610],
+            [209, "UC-17, Chak 215/JB, Jhang", "Chak # 454/JB", 1999, 389],
+            [210, "UC-17, Chak 215/JB, Jhang", "Chak # 452/JB", 3209, 498],
+            [211, "UC-17, Chak 215/JB, Jhang", "Chak # 220/JB", 4156, 530],
+            [212, "UC-42, Chatta, Jhang", "Thathi Panju", 297, 35],
+            [213, "UC-42, Chatta, Jhang", "Mazari", 1780, 120],
+            [214, "UC-42, Chatta, Jhang", "Kiran", 2328, 130],
+            [215, "UC-42, Chatta, Jhang", "Qadian", 870, 50],
+            [216, "UC-42, Chatta, Jhang", "Doaba", 2277, 80],
+            [217, "UC-42, Chatta, Jhang", "Haiden", 1650, 140],
+            [218, "UC-42, Chatta, Jhang", "Bindi Haiden", 1078, 75],
+            [219, "UC-42, Chatta, Jhang", "Kot Khushhal", 909, 55],
+            [220, "UC-42, Chatta, Jhang", "Ghouspur", 682, 50],
+            [221, "UC-42, Chatta, Jhang", "Thatha Kameer", 305, 25],
+            [222, "UC-42, Chatta, Jhang", "Sobhaga", 280, 38],
+            [223, "UC-42, Chatta, Jhang", "Lau", 2120, 120],
+            [224, "UC-42, Chatta, Jhang", "Pinid Lal Mureed", 1679, 80],
+            [225, "UC-42, Chatta, Jhang", "Thathi Qureshi", 669, 120],
+            [226, "UC-42, Chatta, Jhang", "Winpal", 656, 126],
+            [227, "UC-42, Chatta, Jhang", "Denar", 396, 84],
+            [228, "UC-28, Qadeemi, Jhang", "Gagrana", 2400, 175],
+            [229, "UC-28, Qadeemi, Jhang", "Baghri", 8000, 285],
+            [230, "UC-28, Qadeemi, Jhang", "Kot Dewan", 10500, 346],
+            [231, "UC-28, Qadeemi, Jhang", "Qadeemi", 9100, 298],
+            [232, "UC-6, Khewa, Jhang", "Bindi Baig Mahni", 2952, 225],
+            [233, "UC-6, Khewa, Jhang", "Sahmal", 1961, 318],
+            [234, "UC-6, Khewa, Jhang", "Khorora Baqir", 5960, 310],
+            [235, "UC-6, Khewa, Jhang", "Khiwa", 10114, 700],
+            [236, "UC-5, Satiana, Jhang", "Bhochra", 255, 280],
+            [237, "UC-5, Satiana, Jhang", "Khanoana", 5250, 310],
+            [238, "UC-5, Satiana, Jhang", "Nikka Doltana", 3350, 210],
+            [239, "UC-5, Satiana, Jhang", "Satiana", 3650, 211],
+            [240, "UC-7, Sultan Pur, Jhang", "Kalo Sahmal", 53, 4],
+            [241, "UC-7, Sultan Pur, Jhang", "Lakhnana Nau", 57, 5],
+            [242, "UC-7, Sultan Pur, Jhang", "Lakhnana Kohna", 116, 10],
+            [243, "UC-7, Sultan Pur, Jhang", "Balo Shahabal", 5154, 250],
+            [244, "UC-7, Sultan Pur, Jhang", "Dhano Wala", 1140, 35],
+            [245, "UC-7, Sultan Pur, Jhang", "Mouza Sheikhana", 2260, 40],
+            [246, "UC-7, Sultan Pur, Jhang", "Dadoana", 508, 45],
+            [247, "UC-7, Sultan Pur, Jhang", "Khurian Wala", 1364, 130],
+            [248, "UC-7, Sultan Pur, Jhang", "Kacha Shameer", 172, 17],
+            [249, "UC-7, Sultan Pur, Jhang", "sultan Pur", 5076, 250],
+            [250, "UC-38, Rata Mata Shumali, Jhang", "Bali", 2921, 190],
+            [251, "UC-38, Rata Mata Shumali, Jhang", "Sher Garh", 2045, 170],
+            [252, "UC-38, Rata Mata Shumali, Jhang", "Panja Garaen", 4206, 350],
+            [253, "UC-38, Rata Mata Shumali, Jhang", "Ratta Matta Shumali", 10319, 850],
+            [254, "UC-33, Chela, Jhang", "Kot Ram Kor", 1553, 141],
+            [255, "UC-33, Chela, Jhang", "Jangal Katora", 2101, 85],
+            [256, "UC-33, Chela, Jhang", "Kot Bora", 640, 113],
+            [257, "UC-33, Chela, Jhang", "Rakh Sajhowal", 1, 10],
+            [258, "UC-33, Chela, Jhang", "Sajhowal", 3708, 403],
+            [259, "UC-33, Chela, Jhang", "Rajana", 2988, 390],
+            [260, "UC-33, Chela, Jhang", "Kabli", 3689, 420],
+            [261, "UC-33, Chela, Jhang", "Chella", 7847, 700],
+            [262, "UC-30, Pir Kot Sadhana, Jhang", "Pirkot Sadhana", 3774, 312],
+            [263, "UC-30, Pir Kot Sadhana, Jhang", "Namdar Phulli", 778, 196],
+            [264, "UC-30, Pir Kot Sadhana, Jhang", "Tahli Gadan Wali", 310, 110],
+            [265, "UC-30, Pir Kot Sadhana, Jhang", "Sobhiana Sharqi", 22, 15],
+            [266, "UC-30, Pir Kot Sadhana, Jhang", "Sajhar Kalasan", 1411, 178],
+            [267, "UC-30, Pir Kot Sadhana, Jhang", "Qadirpur Khurd", 226, 50],
+            [268, "UC-30, Pir Kot Sadhana, Jhang", "Mulkhiana", 825, 151],
+            [269, "UC-30, Pir Kot Sadhana, Jhang", "Kot Bahram", 1134, 162],
+            [270, "UC-30, Pir Kot Sadhana, Jhang", "Kalar Qureshi", 162, 31],
+            [271, "UC-30, Pir Kot Sadhana, Jhang", "Chak Janpur", 2076, 189],
+            [272, "UC-30, Pir Kot Sadhana, Jhang", "Bulha Patoana", 863, 178],
+            [273, "UC-30, Pir Kot Sadhana, Jhang", "Bindi patoana Khurd", 432, 108],
+            [274, "UC-30, Pir Kot Sadhana, Jhang", "Bindi Patoana Kalan", 1092, 259],
+            [275, "UC-30, Pir Kot Sadhana, Jhang", "Bindi Ameer Khan", 135, 33],
+            [276, "UC-30, Pir Kot Sadhana, Jhang", "Binda Palkana", 69, 34],
+            [277, "UC-30, Pir Kot Sadhana, Jhang", "Bela Patoana", 378, 122],
+            [278, "UC-30, Pir Kot Sadhana, Jhang", "Bela Anaran Wala", 233, 93],
+            [279, "UC-30, Pir Kot Sadhana, Jhang", "Bitafi", 386, 64],
+            [280, "UC-30, Pir Kot Sadhana, Jhang", "Basti Balochan", 548, 129],
+            [281, "UC-43, Dhoori Wala, Jhang", "Pattai Allah Wali", 1390, 118],
+            [282, "UC-43, Dhoori Wala, Jhang", "Aqilpur", 1625, 121],
+            [283, "UC-30, Pir Kot Sadhana, Jhang", "Alman Sharqi", 469, 100],
+            [284, "UC-43, Dhoori Wala, Jhang", "Atoana", 1740, 133],
+            [285, "UC-26, Malhoana, Jhang", "Bhojoana", 2171, 177],
+            [286, "UC-43, Dhoori Wala, Jhang", "Bheru", 4350, 415],
+            [287, "UC-26, Malhoana, Jhang", "Kot Khaira", 13663, 685],
+            [288, "UC-43, Dhoori Wala, Jhang", "Piru", 1670, 134],
+            [289, "UC-26, Malhoana, Jhang", "Malhoana", 13014, 890],
+            [290, "UC-43, Dhoori Wala, Jhang", "Lang Shumali", 1677, 113],
+            [291, "UC-43, Dhoori Wala, Jhang", "Dholka", 4450, 350],
+            [292, "UC-29, Haveli Lal, Jhang", "Jalal Pur", 2352, 178],
+            [293, "UC-29, Haveli Lal, Jhang", "Haveli Lal", 6959, 325],
+            [294, "UC-29, Haveli Lal, Jhang", "Gilmala", 8059, 625],
+            [295, "UC-8, Mukhiana, Jhang", "Chak No.262/JB", 3940, 320],
+            [296, "UC-15, Civil Station, Jhang", "Jhang Chak Kacha", 2153, 60],
+            [297, "UC-15, Civil Station, Jhang", "Chak Noor Shah", 1751, 65],
+            [298, "UC-15, Civil Station, Jhang", "Jhang Chak Shumali", 9665, 805],
+            [299, "UC-15, Civil Station, Jhang", "Civil Station", 12657, 1050],
+            [300, "UC-29, Haveli Lal, Jhang", "Majhi Sultan", 9230, 452],
+            [301, "UC-18, Chak 446/JB Khoi Adda, Jhang", "Chak No.459/JB", 2960, 230],
+            [302, "UC-18, Chak 446/JB Khoi Adda, Jhang", "Chak No.458/JB", 3222, 210],
+            [303, "UC-18, Chak 446/JB Khoi Adda, Jhang", "Chak No.456/JB", 1924, 190],
+            [304, "UC-18, Chak 446/JB Khoi Adda, Jhang", "Chak No.455/JB", 2474, 253],
+            [305, "UC-18, Chak 446/JB Khoi Adda, Jhang", "Chak No.453/JB", 2492, 418],
+            [306, "UC-18, Chak 446/JB Khoi Adda, Jhang", "Chak No.451/JB", 1686, 271],
+            [307, "UC-18, Chak 446/JB Khoi Adda, Jhang", "Chak No.447/JB", 1836, 275],
+            [308, "UC-18, Chak 446/JB Khoi Adda, Jhang", "Chak No.446/JB", 2999, 215],
+            [309, "UC-18, Chak 446/JB Khoi Adda, Jhang", "Chak No.445/JB", 3707, 243],
+            [310, "UC-10, Chak 450/JB, Jhang", "Chak No.177/JB", 1361, 180],
+            [311, "UC-10, Chak 450/JB, Jhang", "Chak No.176/JB", 1490, 210],
+            [312, "UC-10, Chak 450/JB, Jhang", "Chak No.256/JB", 6785, 635],
+            [313, "UC-10, Chak 450/JB, Jhang", "Chak No.450", 3188, 204],
+            [314, "UC-10, Chak 450/JB, Jhang", "Chak No.449", 3402, 201],
+            [315, "UC-10, Chak 450/JB, Jhang", "Chak No.448", 3413, 278],
+            [316, "UC-20, Chak Ghumnana, Jhang", "kalu Wala Sial", 3600, 213],
+            [317, "UC-20, Chak Ghumnana, Jhang", "GHUMNANA", 22500, 1600],
+            [318, "UC-23, Chak 463/JB, Jhang", "Chak No.475/JB", 3094, 320],
+            [319, "UC-23, Chak 463/JB, Jhang", "Chak No.463/JB", 4000, 210],
+            [320, "UC-23, Chak 463/JB, Jhang", "Chak No.462/JB", 2822, 289],
+            [321, "UC-23, Chak 463/JB, Jhang", "Chak No.461/JB", 2239, 361],
+            [322, "UC-21, Hasnana, Jhang", "Kharora", 1960, 245],
+            [323, "UC-23, Chak 463/JB, Jhang", "Chak No.444/JB", 4257, 290],
+            [324, "UC-23, Chak 463/JB, Jhang", "Chak No.443/JB", 3422, 356],
+            [325, "UC-23, Chak 463/JB, Jhang", "Chak No.442/JB", 2284, 355],
+            [326, "UC-23, Chak 463/JB, Jhang", "Chak No.441/JB", 3452, 311],
+            [327, "UC-23, Chak 463/JB, Jhang", "Chak No.440/JB", 3000, 305],
+            [328, "UC-3, Chak 169/JB, Jhang", "Chak No.166/JB", 2133, 135],
+            [329, "UC-37, Shah Jewena, Jhang", "wADAN", 3433, 232],
+            [330, "UC-21, Hasnana, Jhang", "Bangas", 712, 110],
+            [331, "UC-37, Shah Jewena, Jhang", "Kot Dharaman", 3667, 185],
+            [332, "UC-37, Shah Jewena, Jhang", "Shah Jewana", 10224, 389],
+            [333, "UC-37, Shah Jewena, Jhang", "Mogar", 1127, 95],
+            [334, "UC-37, Shah Jewena, Jhang", "Dosera", 4616, 369],
+            [335, "UC-21, Hasnana, Jhang", "Maghiana Chak Kacha", 6113, 790],
+            [336, "UC-6, Khewa, Jhang", "Aputh Bahadur Shah", 8, 1],
+            [337, "UC-21, Hasnana, Jhang", "Wijhlana", 3240, 405],
+            [338, "UC-21, Hasnana, Jhang", "Mighiana Chak Noon", 9696, 1210],
+            [339, "UC-21, Hasnana, Jhang", "Hasnana", 11421, 1269],
+            [340, "UC-2, Chak 250/JB, Jhang", "Chak No.255/Jb", 2874, 210],
+            [341, "UC-2, Chak 250/JB, Jhang", "Chak No.254/Jb", 2370, 180],
+            [342, "UC-2, Chak 250/JB, Jhang", "Chak No.253/Jb", 3700, 210],
+            [343, "UC-2, Chak 250/JB, Jhang", "Chak No.252/Jb", 2034, 189],
+            [344, "UC-2, Chak 250/JB, Jhang", "Chak No.251/Jb", 2625, 178],
+            [345, "UC-2, Chak 250/JB, Jhang", "Chak No.250/Jb", 6213, 251],
+            [346, "UC-24, Ashaba, Jhang", "KORIYAN", 4950, 520],
+            [347, "UC-25, Lak Badhar, Jhang", "PINDI MADDUKI", 8245, 925],
+            [348, "UC-24, Ashaba, Jhang", "ASHABA SHUMALI", 5680, 570],
+            [349, "UC-22, Bagh, Jhang", "chak 505/506 JB", 4915, 1876],
+            [350, "UC-22, Bagh, Jhang", "mouza Bagh", 16600, 2652],
+            [351, "UC-3, Chak 169/JB, Jhang", "Chak No.167/JB", 2836, 180],
+            [352, "UC-3, Chak 169/JB, Jhang", "Chak No.164/JB", 2474, 170],
+            [353, "UC-3, Chak 169/JB, Jhang", "Chak No.170/JB", 2590, 290],
+            [354, "UC-3, Chak 169/JB, Jhang", "Chak No.168/JB", 1920, 170],
+            [355, "UC-3, Chak 169/JB, Jhang", "Chak No.179/JB", 1298, 120],
+            [356, "UC-3, Chak 169/JB, Jhang", "Chak No.169/JB", 5540, 310],
+            [357, "UC-31, Massan, Jhang", "Haveli Bahadur Shah", 2150, 185],
+            [358, "UC-31, Massan, Jhang", "Kot Bahadur Janubi", 890, 95],
+            [359, "UC-36, Kot Khan, Jhang", "Lang Janubi", 1240, 130],
+            [360, "UC-44, Kot Esa Shah, Jhang", "Bela Kot Esa Shah", 450, 48],
+            [361, "UC-14, Pakkey Wala, Jhang", "Thatha Pakkey Wala", 620, 62],
+            [362, "UC-35, Chund Bharwana, Jhang", "Bela Chund", 780, 74],
+            [363, "UC-39, Pabbar Wala, Jhang", "Thatha Pabbar Wala", 940, 88],
+            [364, "UC-34, Qadir Pur Bakhsha, Jhang", "Bela Qadir Pur", 510, 52],
+            [365, "UC-40, Kari Wala, Jhang", "Thatha Kari Wala", 680, 65],
+            [366, "UC-32, Haveli Sheikh Rajoo, Jhang", "Bela Sheikh Rajoo", 420, 40],
+            [367, "UC-27, Mansoor Sial, Jhang", "Thatha Mansoor Sial", 830, 78],
+            [368, "UC-20, Chak Ghumnana, Jhang", "Chak No. 477/JB", 1950, 190]
+        ];
+
+        // Convert compact array into rich objects
+        const masterData = RAW_MASTER.map(r => ({
+            sr: r[0],
+            district: "Jhang",
+            uc: r[1],
+            village: r[2],
+            pop: Number(r[3]),
+            hh: Number(r[4])
+        }));
+
+        // Smart Normalization Functions for Village & UC matching
+        function normalizeVillageName(str) {
+            if (!str) return "";
+            let s = String(str).toLowerCase().trim();
+            // Standardize "chak no.", "chak #", "chak no", "chak-" -> "chak "
+            s = s.replace(/\bchak\s*(no\.?|#|number)?\s*/gi, 'chak ');
+            s = s.replace(/[\/\-.,#()]/g, ' ');
+            s = s.replace(/\s+/g, ' ').trim();
+            // Join number + jb e.g. "chak 261 jb" -> "chak 261jb"
+            s = s.replace(/(\d+)\s+jb\b/g, '$1jb');
+            return s;
+        }
+
+        function normalizeUCName(str) {
+            if (!str) return "";
+            let s = String(str).toLowerCase().trim();
+            const ucNumMatch = s.match(/\buc[\s\-#:]*(\d+)\b/i);
+            if (ucNumMatch) {
+                return `uc-${ucNumMatch[1]}`;
+            }
+            return s.replace(/[^a-z0-9]/g, '');
+        }
+
+        // Build fast lookup maps for Master Data
+        const masterByUCAndVillage = new Map();
+        const masterByVillageNorm = new Map();
+        const masterByVillageNoMouza = new Map();
+        const masterByChakNumber = new Map();
+        const masterUCMap = new Map(); // normUC -> { name, count }
+
+        masterData.forEach(item => {
+            const vNorm = normalizeVillageName(item.village);
+            const ucNorm = normalizeUCName(item.uc);
+            const strippedMouza = vNorm.replace(/^mouza\s+/i, '').trim();
+
+            masterByUCAndVillage.set(`${ucNorm}|${vNorm}`, item);
+            masterByUCAndVillage.set(`${ucNorm}|${strippedMouza}`, item);
+
+            if (!masterByVillageNorm.has(vNorm)) {
+                masterByVillageNorm.set(vNorm, item);
+            }
+            if (!masterByVillageNoMouza.has(strippedMouza)) {
+                masterByVillageNoMouza.set(strippedMouza, item);
+            }
+
+            const chakMatch = vNorm.match(/\bchak\s*(\d+)/);
+            if (chakMatch) {
+                masterByChakNumber.set(chakMatch[1], item);
+            }
+
+            if (!masterUCMap.has(ucNorm)) {
+                masterUCMap.set(ucNorm, { name: item.uc, count: 0 });
+            }
+            masterUCMap.get(ucNorm).count++;
+        });
+
+        // Smart lookup function to find a village in Page 1 Master Data
+        function findMasterVillage(uploadedUC, uploadedVillage) {
+            if (!uploadedVillage) return null;
+            const vNorm = normalizeVillageName(uploadedVillage);
+            const ucNorm = normalizeUCName(uploadedUC);
+            const strippedMouza = vNorm.replace(/^mouza\s+/i, '').trim();
+
+            if (ucNorm && masterByUCAndVillage.has(`${ucNorm}|${vNorm}`)) {
+                return masterByUCAndVillage.get(`${ucNorm}|${vNorm}`);
+            }
+            if (ucNorm && masterByUCAndVillage.has(`${ucNorm}|${strippedMouza}`)) {
+                return masterByUCAndVillage.get(`${ucNorm}|${strippedMouza}`);
+            }
+            if (masterByVillageNorm.has(vNorm)) {
+                return masterByVillageNorm.get(vNorm);
+            }
+            if (masterByVillageNoMouza.has(strippedMouza)) {
+                return masterByVillageNoMouza.get(strippedMouza);
+            }
+            const chakMatch = vNorm.match(/\b(?:chak\s*)?(\d{3})\s*(?:jb)?\b/);
+            if (chakMatch && masterByChakNumber.has(chakMatch[1])) {
+                return masterByChakNumber.get(chakMatch[1]);
+            }
+            return null;
+        }
+
+        // Helper for Population Bracket Info
+        function getBracketInfo(pop) {
+            if (pop > 3000) {
+                return { key: 'GT3000', label: 'Population > 3,000', badgeClass: 'bg-teal-100 text-teal-800 border-teal-200' };
+            } else if (pop >= 2000 && pop <= 3000) {
+                return { key: '2000_3000', label: '2,000 – 3,000', badgeClass: 'bg-sky-100 text-sky-800 border-sky-200' };
+            } else if (pop >= 1000 && pop < 2000) {
+                return { key: '1000_2000', label: '1,000 – 2,000', badgeClass: 'bg-indigo-100 text-indigo-800 border-indigo-200' };
+            } else {
+                return { key: 'LT1000', label: '< 1,000', badgeClass: 'bg-amber-100 text-amber-800 border-amber-200' };
+            }
+        }
+
+        // ==========================================
+        // TAB NAVIGATION
+        // ==========================================
+        function switchTab(tabNum) {
+            const t1 = document.getElementById('tabContent1');
+            const t2 = document.getElementById('tabContent2');
+            const b1 = document.getElementById('tabBtn1');
+            const b2 = document.getElementById('tabBtn2');
+
+            if (tabNum === 1) {
+                t1.classList.remove('hidden');
+                t2.classList.add('hidden');
+                b1.className = "flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all bg-white text-teal-900 shadow-sm";
+                b2.className = "flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all text-teal-100 hover:text-white hover:bg-white/10";
+            } else {
+                t1.classList.add('hidden');
+                t2.classList.remove('hidden');
+                b2.className = "flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all bg-white text-teal-900 shadow-sm";
+                b1.className = "flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all text-teal-100 hover:text-white hover:bg-white/10";
+            }
+        }
+
+        // ==========================================
+        // PAGE 1: MASTER TABLE INITIALIZATION
+        // ==========================================
+        function initMasterPage() {
+            const totalPop = masterData.reduce((acc, r) => acc + r.pop, 0);
+            const totalHH = masterData.reduce((acc, r) => acc + r.hh, 0);
+            document.getElementById('masterTotalUCs').textContent = masterUCMap.size;
+            document.getElementById('masterTotalVillages').textContent = masterData.length;
+            document.getElementById('masterTotalPop').textContent = totalPop.toLocaleString();
+            document.getElementById('masterTotalHH').textContent = totalHH.toLocaleString();
+
+            const ucSelect = document.getElementById('masterUCFilter');
+            const uniqueUCs = [...new Set(masterData.map(d => d.uc))];
+            uniqueUCs.sort((a, b) => {
+                const numA = parseInt((a.match(/UC-(\d+)/i) || [0, 999])[1]);
+                const numB = parseInt((b.match(/UC-(\d+)/i) || [0, 999])[1]);
+                return numA - numB;
+            });
+
+            uniqueUCs.forEach(uc => {
+                const opt = document.createElement('option');
+                opt.value = uc;
+                opt.textContent = uc;
+                ucSelect.appendChild(opt);
+            });
+
+            filterMasterTable();
+        }
+
+        function filterMasterTable() {
+            const query = document.getElementById('masterSearchInput').value.toLowerCase().trim();
+            const ucFilter = document.getElementById('masterUCFilter').value;
+            const popFilter = document.getElementById('masterPopFilter').value;
+
+            const filtered = masterData.filter(item => {
+                const matchesQuery = !query ||
+                    item.village.toLowerCase().includes(query) ||
+                    item.uc.toLowerCase().includes(query) ||
+                    String(item.sr) === query;
+
+                const matchesUC = (ucFilter === 'ALL') || (item.uc === ucFilter);
+
+                let matchesPop = true;
+                if (popFilter === 'GT3000') matchesPop = item.pop > 3000;
+                else if (popFilter === '2000_3000') matchesPop = item.pop >= 2000 && item.pop <= 3000;
+                else if (popFilter === '1000_2000') matchesPop = item.pop >= 1000 && item.pop < 2000;
+                else if (popFilter === 'LT1000') matchesPop = item.pop < 1000;
+
+                return matchesQuery && matchesUC && matchesPop;
+            });
+
+            const tbody = document.getElementById('masterTableBody');
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="py-10 text-center text-slate-400">No matching villages found.</td></tr>`;
+            } else {
+                tbody.innerHTML = filtered.map(row => {
+                    const bInfo = getBracketInfo(row.pop);
+                    return `
+                        <tr class="hover:bg-slate-50/80 transition">
+                            <td class="py-3 px-4 font-semibold text-slate-500">${row.sr}</td>
+                            <td class="py-3 px-4"><span class="bg-teal-50 text-teal-700 text-xs font-semibold px-2.5 py-1 rounded-md border border-teal-200">${row.district}</span></td>
+                            <td class="py-3 px-4 text-slate-700 font-medium">${row.uc}</td>
+                            <td class="py-3 px-4 font-bold text-slate-900">${row.village}</td>
+                            <td class="py-3 px-4 text-right font-bold text-slate-800">${row.pop.toLocaleString()}</td>
+                            <td class="py-3 px-4 text-right text-slate-600">${row.hh.toLocaleString()}</td>
+                            <td class="py-3 px-4 text-center">
+                                <span class="text-xs font-semibold px-2.5 py-1 rounded-full border ${bInfo.badgeClass}">${bInfo.label}</span>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            document.getElementById('masterShowingCount').textContent = `Showing ${filtered.length} of ${masterData.length} villages`;
+        }
+
+        // ==========================================
+        // PAGE 2: EXCEL UPLOAD & PARSING ENGINE
+        // ==========================================
+        let currentWorkbook = null;
+        let currentSheetRows = [];
+        let comparisonRecords = [];
+
+        function showError(msg) {
+            const box = document.getElementById('errorBox');
+            if (!msg) {
+                box.classList.add('hidden');
+                box.textContent = '';
+            } else {
+                box.textContent = msg;
+                box.classList.remove('hidden');
+            }
+        }
+
+        function handleFileSelect(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            processUploadedFile(file);
+        }
+
+        function processUploadedFile(file) {
+            showError(null);
+            const badge = document.getElementById('uploadedFileNameBadge');
+            badge.textContent = `Loaded File: ${file.name}`;
+            badge.classList.remove('hidden');
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    currentWorkbook = XLSX.read(data, { type: 'array' });
+
+                    const sheetSelector = document.getElementById('sheetSelector');
+                    sheetSelector.innerHTML = '';
+                    currentWorkbook.SheetNames.forEach(name => {
+                        const opt = document.createElement('option');
+                        opt.value = name;
+                        opt.textContent = name;
+                        sheetSelector.appendChild(opt);
+                    });
+
+                    document.getElementById('columnMapperBar').classList.remove('hidden');
+                    onSheetChange();
+                } catch (err) {
+                    console.error(err);
+                    showError("Could not read the uploaded file. Please ensure it is a valid .xlsx, .xls, or .csv file.");
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        function onSheetChange() {
+            const sheetName = document.getElementById('sheetSelector').value;
+            const worksheet = currentWorkbook.Sheets[sheetName];
+            const rawMatrix = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: "" });
+
+            if (!rawMatrix || rawMatrix.length === 0) {
+                showError("The selected sheet is empty.");
+                return;
+            }
+
+            let headerRowIndex = 0;
+            let bestScore = -1;
+
+            for (let r = 0; r < Math.min(10, rawMatrix.length); r++) {
+                const rowCells = rawMatrix[r].map(c => String(c || '').toLowerCase().trim());
+                let score = 0;
+                rowCells.forEach(cell => {
+                    if (cell.includes('uc') || cell.includes('union')) score += 3;
+                    if (cell.includes('village') || cell.includes('mouza') || cell.includes('deh')) score += 3;
+                    if (cell.includes('district') || cell.includes('sr') || cell.includes('pop')) score += 1;
+                });
+                if (score > bestScore) {
+                    bestScore = score;
+                    headerRowIndex = r;
+                }
+            }
+
+            const headerRow = rawMatrix[headerRowIndex].map((h, i) => {
+                const clean = String(h || '').trim();
+                return clean ? clean : `Column ${i + 1}`;
+            });
+
+            currentSheetRows = [];
+            for (let r = headerRowIndex + 1; r < rawMatrix.length; r++) {
+                const rowArr = rawMatrix[r];
+                const nonEmpty = rowArr.filter(c => String(c || '').trim() !== '');
+                if (nonEmpty.length === 0) continue;
+
+                const rowObj = {};
+                headerRow.forEach((colName, idx) => {
+                    rowObj[colName] = rowArr[idx] !== undefined ? rowArr[idx] : "";
+                });
+                currentSheetRows.push(rowObj);
+            }
+
+            const ucSelect = document.getElementById('ucColSelector');
+            const vilSelect = document.getElementById('villageColSelector');
+            ucSelect.innerHTML = '';
+            vilSelect.innerHTML = '';
+
+            headerRow.forEach(col => {
+                const opt1 = document.createElement('option');
+                opt1.value = col;
+                opt1.textContent = col;
+                ucSelect.appendChild(opt1);
+
+                const opt2 = document.createElement('option');
+                opt2.value = col;
+                opt2.textContent = col;
+                vilSelect.appendChild(opt2);
+            });
+
+            let detectedUCCol = headerRow.find(k => /\buc\b|union\s*council/i.test(k)) ||
+                                headerRow.find(k => k.toLowerCase().includes('uc')) ||
+                                headerRow[Math.min(2, headerRow.length - 1)];
+
+            let detectedVilCol = headerRow.find(k => /village|mouza|chak\s*name/i.test(k)) ||
+                                 headerRow.find(k => k.toLowerCase().includes('name') && k !== detectedUCCol) ||
+                                 headerRow[Math.min(3, headerRow.length - 1)];
+
+            if (currentSheetRows.length > 0) {
+                for (const col of headerRow) {
+                    const sampleVal = String(currentSheetRows[0][col] || '').trim();
+                    if (/^UC-\d+/i.test(sampleVal)) {
+                        detectedUCCol = col;
+                    }
+                }
+            }
+
+            ucSelect.value = detectedUCCol;
+            vilSelect.value = detectedVilCol;
+
+            runComparison(currentSheetRows, detectedUCCol, detectedVilCol);
+        }
+
+        function reRunComparisonFromSelectors() {
+            const ucCol = document.getElementById('ucColSelector').value;
+            const vilCol = document.getElementById('villageColSelector').value;
+            runComparison(currentSheetRows, ucCol, vilCol);
+        }
+
+        function runComparison(rows, ucCol, vilCol) {
+            showError(null);
+            comparisonRecords = [];
+
+            const uploadedUCsMap = new Map();
+            const brackets = {
+                GT3000: 0,
+                '2000_3000': 0,
+                '1000_2000': 0,
+                LT1000: 0,
+                UNMATCHED: 0
+            };
+
+            let matchedVillagesCount = 0;
+            let totalMatchedPop = 0;
+
+            rows.forEach((r) => {
+                const rawUC = String(r[ucCol] || '').trim();
+                const rawVillage = String(r[vilCol] || '').trim();
+
+                if (!rawUC && !rawVillage) return;
+                if (/^total\b/i.test(rawUC) || /^total\b/i.test(rawVillage)) return;
+                if (rawVillage.toLowerCase() === 'village name') return;
+
+                const matchedMaster = findMasterVillage(rawUC, rawVillage);
+
+                const effectiveUC = rawUC || (matchedMaster ? matchedMaster.uc : "Unspecified UC");
+                const normUC = normalizeUCName(effectiveUC);
+                const canonicalUCName = masterUCMap.has(normUC) ? masterUCMap.get(normUC).name : effectiveUC;
+
+                if (normUC) {
+                    if (!uploadedUCsMap.has(normUC)) {
+                        uploadedUCsMap.set(normUC, { name: canonicalUCName, count: 0, pop: 0 });
+                    }
+                }
+
+                if (rawVillage) {
+                    if (normUC && uploadedUCsMap.has(normUC)) {
+                        uploadedUCsMap.get(normUC).count++;
+                    }
+
+                    if (matchedMaster) {
+                        matchedVillagesCount++;
+                        const pop = matchedMaster.pop;
+                        totalMatchedPop += pop;
+
+                        if (normUC && uploadedUCsMap.has(normUC)) {
+                            uploadedUCsMap.get(normUC).pop += pop;
+                        }
+
+                        const bInfo = getBracketInfo(pop);
+                        brackets[bInfo.key]++;
+
+                        comparisonRecords.push({
+                            idx: comparisonRecords.length + 1,
+                            uploadedUC: canonicalUCName,
+                            uploadedVillage: rawVillage,
+                            matchedVillage: matchedMaster.village,
+                            pop: pop,
+                            bracketKey: bInfo.key,
+                            bracketLabel: bInfo.label,
+                            badgeClass: bInfo.badgeClass
+                        });
+                    } else {
+                        brackets.UNMATCHED++;
+                        comparisonRecords.push({
+                            idx: comparisonRecords.length + 1,
+                            uploadedUC: canonicalUCName,
+                            uploadedVillage: rawVillage,
+                            matchedVillage: "Not in Page 1 Master List",
+                            pop: null,
+                            bracketKey: 'UNMATCHED',
+                            bracketLabel: 'Unmatched Village',
+                            badgeClass: 'bg-rose-100 text-rose-700 border-rose-200'
+                        });
+                    }
+                }
+            });
+
+            const missingUCsList = [];
+            masterUCMap.forEach((val, normKey) => {
+                if (!uploadedUCsMap.has(normKey)) {
+                    missingUCsList.push(val);
+                }
+            });
+
+            const uploadedUCsCount = uploadedUCsMap.size;
+            const totalUploadedVillages = comparisonRecords.length;
+
+            document.getElementById('kpiUploadedUCs').textContent = uploadedUCsCount;
+            document.getElementById('kpiUploadedUCsSub').textContent = `Compared against ${masterUCMap.size} Master UCs`;
+            document.getElementById('kpiMissingUCs').textContent = missingUCsList.length;
+            document.getElementById('kpiUploadedVillages').textContent = totalUploadedVillages;
+            document.getElementById('kpiMatchedVillagesSub').textContent = `${matchedVillagesCount} of ${totalUploadedVillages} matched Page 1 Master List`;
+            document.getElementById('kpiUploadedPop').textContent = totalMatchedPop.toLocaleString();
+
+            const denom = matchedVillagesCount > 0 ? matchedVillagesCount : 1;
+            const updateBracketUI = (key, count) => {
+                const pct = matchedVillagesCount > 0 ? Math.round((count / denom) * 100) : 0;
+                document.getElementById(`count_${key}`).textContent = count;
+                document.getElementById(`pct_${key}`).textContent = `${pct}%`;
+                document.getElementById(`bar_${key}`).style.width = `${pct}%`;
+            };
+
+            updateBracketUI('GT3000', brackets.GT3000);
+            updateBracketUI('2000_3000', brackets['2000_3000']);
+            updateBracketUI('1000_2000', brackets['1000_2000']);
+            updateBracketUI('LT1000', brackets.LT1000);
+
+            const unmatchedAlert = document.getElementById('unmatchedVillageAlert');
+            if (brackets.UNMATCHED > 0) {
+                unmatchedAlert.textContent = `${brackets.UNMATCHED} uploaded village(s) not found in Page 1 Master List`;
+                unmatchedAlert.classList.remove('hidden');
+            } else {
+                unmatchedAlert.classList.add('hidden');
+            }
+
+            const ucWiseBody = document.getElementById('ucWiseTableBody');
+            const ucWiseEntries = Array.from(uploadedUCsMap.values()).sort((a, b) => b.count - a.count);
+            document.getElementById('ucWiseBadge').textContent = `${ucWiseEntries.length} UCs in Upload`;
+
+            if (ucWiseEntries.length === 0) {
+                ucWiseBody.innerHTML = `<tr><td colspan="4" class="py-8 text-center text-slate-400">No UCs detected in uploaded file.</td></tr>`;
+            } else {
+                ucWiseBody.innerHTML = ucWiseEntries.map((u, i) => `
+                    <tr class="hover:bg-slate-50 transition">
+                        <td class="py-2.5 px-4 text-slate-500 font-semibold">${i + 1}</td>
+                        <td class="py-2.5 px-4 font-bold text-slate-800">${u.name}</td>
+                        <td class="py-2.5 px-4 text-right">
+                            <span class="bg-teal-50 text-teal-800 font-bold text-xs px-2.5 py-1 rounded-full border border-teal-200">${u.count} Villages</span>
+                        </td>
+                        <td class="py-2.5 px-4 text-right font-semibold text-slate-700">${u.pop.toLocaleString()}</td>
+                    </tr>
+                `).join('');
+            }
+
+            const missingBody = document.getElementById('missingUCsTableBody');
+            document.getElementById('missingUCsBadge').textContent = `${missingUCsList.length} Missing UCs`;
+
+            if (missingUCsList.length === 0) {
+                missingBody.innerHTML = `<tr><td colspan="3" class="py-8 text-center text-emerald-600 font-semibold">All 44 Master UCs from Page 1 are present in your uploaded file!</td></tr>`;
+            } else {
+                missingBody.innerHTML = missingUCsList.map((u, i) => `
+                    <tr class="hover:bg-rose-50/40 transition">
+                        <td class="py-2.5 px-4 text-slate-500 font-semibold">${i + 1}</td>
+                        <td class="py-2.5 px-4 font-semibold text-slate-800">${u.name}</td>
+                        <td class="py-2.5 px-4 text-right">
+                            <span class="bg-rose-50 text-rose-700 font-semibold text-xs px-2.5 py-1 rounded-full border border-rose-200">${u.count} Master Villages</span>
+                        </td>
+                    </tr>
+                `).join('');
+            }
+
+            document.getElementById('detailBracketFilter').value = 'ALL';
+            highlightActiveBracketCard('ALL');
+            renderDetailedComparisonTable();
+
+            document.getElementById('comparisonResults').classList.remove('hidden');
+        }
+
+        function filterUploadedByBracket(bracketKey) {
+            const select = document.getElementById('detailBracketFilter');
+            if (select.value === bracketKey) {
+                select.value = 'ALL';
+            } else {
+                select.value = bracketKey;
+            }
+            highlightActiveBracketCard(select.value);
+            renderDetailedComparisonTable();
+        }
+
+        function highlightActiveBracketCard(activeKey) {
+            ['GT3000', '2000_3000', '1000_2000', 'LT1000'].forEach(k => {
+                const card = document.getElementById(`bracketCard_${k}`);
+                if (card) {
+                    if (k === activeKey) card.classList.add('active-bracket');
+                    else card.classList.remove('active-bracket');
+                }
+            });
+        }
+
+        function renderDetailedComparisonTable() {
+            const bracketFilter = document.getElementById('detailBracketFilter').value;
+            const search = document.getElementById('detailSearchInput').value.toLowerCase().trim();
+            highlightActiveBracketCard(bracketFilter);
+
+            const filtered = comparisonRecords.filter(r => {
+                const matchesBracket = (bracketFilter === 'ALL') || (r.bracketKey === bracketFilter);
+                const matchesSearch = !search ||
+                    r.uploadedVillage.toLowerCase().includes(search) ||
+                    r.uploadedUC.toLowerCase().includes(search) ||
+                    r.matchedVillage.toLowerCase().includes(search);
+                return matchesBracket && matchesSearch;
+            });
+
+            const tbody = document.getElementById('detailedComparisonBody');
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-400">No uploaded villages match the current filter.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = filtered.map(r => `
+                <tr class="hover:bg-slate-50 transition">
+                    <td class="py-2.5 px-4 text-slate-500 font-semibold">${r.idx}</td>
+                    <td class="py-2.5 px-4 text-slate-700 font-medium">${r.uploadedUC}</td>
+                    <td class="py-2.5 px-4 font-bold text-slate-900">${r.uploadedVillage}</td>
+                    <td class="py-2.5 px-4 text-slate-600">${r.matchedVillage}</td>
+                    <td class="py-2.5 px-4 text-right font-extrabold text-slate-800">${r.pop !== null ? r.pop.toLocaleString() : '—'}</td>
+                    <td class="py-2.5 px-4 text-center">
+                        <span class="text-xs font-semibold px-2.5 py-1 rounded-full border ${r.badgeClass}">${r.bracketLabel}</span>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // Instant Demo Loader
+        function loadSampleTest(mode) {
+            let subset = [];
+            if (mode === 'FULL') {
+                subset = masterData.map(d => ({
+                    "Sr#": d.sr,
+                    "District": d.district,
+                    "UC": d.uc,
+                    "Village Name": d.village
+                }));
+                const badge = document.getElementById('uploadedFileNameBadge');
+                badge.textContent = "Loaded Demo: Complete Updated Master Dataset (368 Villages, 44 UCs)";
+                badge.classList.remove('hidden');
+            } else {
+                subset = masterData.slice(0, 120).map(d => ({
+                    "Sr#": d.sr,
+                    "District": d.district,
+                    "UC": d.uc,
+                    "Village Name": d.village
+                }));
+                const badge = document.getElementById('uploadedFileNameBadge');
+                badge.textContent = "Loaded Demo: Sample Subset File (120 Villages)";
+                badge.classList.remove('hidden');
+            }
+
+            currentSheetRows = subset;
+            document.getElementById('columnMapperBar').classList.add('hidden');
+            runComparison(subset, "UC", "Village Name");
+        }
+
+        // Initialize Page 1 on load
+        window.onload = function() {
+            initMasterPage();
+        };
+    </script>
+</body>
+</html>

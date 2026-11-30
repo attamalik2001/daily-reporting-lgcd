@@ -95,7 +95,7 @@ export const PreviewWorkspace: React.FC<PreviewWorkspaceProps> = ({
               </span>
             </div>
             <p className="text-sm font-extrabold text-slate-800 mt-0.5 truncate">
-              {getExportBaseFilename(state.reportDateIso)}.pptx
+              {getExportBaseFilename(state.reportDateIso, state.reportTitle)}.pptx
             </p>
           </div>
         </div>
