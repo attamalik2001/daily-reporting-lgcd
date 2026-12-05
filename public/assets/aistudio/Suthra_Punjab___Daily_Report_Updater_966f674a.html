@@ -1,45 +1,202 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8">
+<html lang="en">
+<head>
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Suthra Punjab – Daily Report Updater</title>
+<title>Suthra Punjab – Daily Report Updater | LG&amp;CD District Jhang</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
 <style>
-:root{--bg:#f4f6f3;--card:#fff;--tx:#18261c;--mu:#5b6a5f;--ac:#1e7a46;--on:#fff;--bd:#d6ddd6;--er:#c0392b;--ok:#e6f3ea;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111914;--card:#1a251e;--tx:#e8efe9;--mu:#9aab9e;--ac:#4cc27d;--on:#0c1a11;--bd:#2e3c33;--er:#ff7a6b;--ok:#1f3326;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#111914;--card:#1a251e;--tx:#e8efe9;--mu:#9aab9e;--ac:#4cc27d;--on:#0c1a11;--bd:#2e3c33;--er:#ff7a6b;--ok:#1f3326;color-scheme:dark}
-*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
-body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
-main{max-width:640px;margin:0 auto;padding:16px}
-h1{font-size:20px;margin:4px 0 2px}p.s{margin:0 0 14px;color:var(--mu);font-size:14px}
-.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:12px}
-.card h2{font-size:16px;margin:0 0 10px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}.tt{font-size:13px;font-weight:600;color:var(--ac)}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-label{display:flex;flex-direction:column;font-size:13px;color:var(--mu);gap:3px}
-label small{font-size:12px}
-input,textarea{font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:10px;width:100%}
-input.bad{border-color:var(--er);outline:1px solid var(--er)}
-textarea{margin-top:10px;resize:vertical}
-button{font:inherit;font-weight:600;background:var(--ac);color:var(--on);border:0;border-radius:10px;padding:14px;width:100%}
-button:disabled{opacity:.45}button.alt{background:transparent;color:var(--ac);border:1px solid var(--ac);margin-top:8px}
-.sum{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;text-align:center;font-size:12px;color:var(--mu);background:var(--ok);border-radius:12px;padding:10px;margin-bottom:12px}
-.sum b{display:block;font-size:16px;color:var(--tx)}
-#msg{margin:10px 0;font-size:14px;min-height:20px}#msg.e{color:var(--er)}
-.note{font-size:13px;color:var(--mu);margin-top:6px}
-</style></head><body><main>
-<h1>Suthra Punjab – Daily Report</h1>
-<p class="s">District Jhang · enter only today’s cleaned villages; all three sheets update.</p>
-<div class="card"><label>1. Select the latest Excel report (yesterday’s file)<input type="file" id="file" accept=".xlsx"></label><div class="note" id="fi"></div></div>
-<div id="work" hidden>
-<div class="card"><label>2. Report date<input type="date" id="date"></label><div class="note" id="dn"></div></div>
-<div id="cards"></div>
-<div class="sum" id="sum"></div>
-<button id="go" disabled>Update &amp; download Excel</button>
-<button id="pdf" class="alt" disabled>Download PDF of Cleanliness Proforma</button>
-</div>
-<div id="msg"></div>
+  [hidden] { display: none !important; }
+  body {
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    background-color: #f8fafc;
+    color: #0f172a;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+  input.bad {
+    border-color: #e11d48 !important;
+    background-color: #fff1f2 !important;
+    box-shadow: 0 0 0 2px rgba(225, 29, 72, 0.18) !important;
+  }
+  #msg:empty {
+    display: none;
+  }
+  #msg {
+    margin-top: 1rem;
+    padding: 0.75rem 1rem;
+    border-radius: 1rem;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    background-color: #ecfdf5;
+    color: #065f46;
+    border: 1px solid #a7f3d0;
+  }
+  #msg.e {
+    background-color: #fff1f2;
+    color: #be123c;
+    border-color: #fecdd3;
+  }
+</style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900 antialiased selection:bg-emerald-200 selection:text-emerald-950">
+
+<!-- Clean Workspace Header -->
+<header class="bg-white border-b border-slate-200">
+  <div class="max-w-[1680px] mx-auto px-3.5 sm:px-6 py-3.5 flex items-center justify-between gap-4">
+    <div class="flex items-center gap-3 min-w-0">
+      <span class="w-10 h-10 rounded-2xl bg-[#064e3b] text-amber-300 flex items-center justify-center shrink-0 shadow-sm">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+        </svg>
+      </span>
+      <div class="min-w-0">
+        <h1 class="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight truncate">
+          Suthra Punjab — Daily Report Updater
+        </h1>
+        <p class="text-xs text-slate-500 mt-0.5 truncate">
+          District Jhang · Enter only today’s cleaned villages; all three Excel sheets update automatically
+        </p>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="max-w-[1680px] w-full mx-auto px-3.5 sm:px-6 py-5 sm:py-6 flex-1 space-y-5">
+  <!-- Setup Row: Step 1 (Upload Excel) & Step 2 (Date when loaded) -->
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+    <!-- Step 1: Select Latest Excel Report -->
+    <section class="lg:col-span-7 bg-white rounded-3xl border border-slate-200 shadow-sm p-4 sm:p-5">
+      <div class="flex items-center gap-2.5 mb-3">
+        <span class="w-9 h-9 rounded-2xl bg-emerald-700 text-white flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+          </svg>
+        </span>
+        <div class="min-w-0">
+          <h2 class="text-sm sm:text-base font-extrabold text-slate-900 truncate">
+            1. Select Latest Excel Report
+          </h2>
+          <p class="text-xs text-slate-500 truncate">
+            Upload yesterday&apos;s Suthra Punjab workbook (.xlsx)
+          </p>
+        </div>
+      </div>
+
+      <label id="dropZone" class="relative block cursor-pointer rounded-2xl border-2 border-dashed border-emerald-300 bg-emerald-50/70 hover:bg-emerald-50 hover:border-emerald-500 transition p-5 text-center">
+        <input type="file" id="file" accept=".xlsx" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
+        <div class="w-11 h-11 mx-auto rounded-2xl bg-white shadow-sm border border-emerald-200 flex items-center justify-center text-emerald-700">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+          </svg>
+        </div>
+        <p class="mt-2.5 text-sm font-extrabold text-slate-900">Tap or Drop Yesterday&apos;s .xlsx Report</p>
+        <p class="text-xs text-slate-500 mt-0.5">Reads Tehsil counts, dates, and weekly tracker automatically</p>
+      </label>
+
+      <div id="fi" class="mt-3 text-xs font-extrabold text-emerald-800 tabular-nums empty:hidden"></div>
+    </section>
+
+    <!-- Instructions / Quick Guidance Card -->
+    <aside class="lg:col-span-5 bg-white rounded-3xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-3">
+      <div class="flex items-center gap-2.5">
+        <span class="w-9 h-9 rounded-2xl bg-slate-900 text-amber-300 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+          </svg>
+        </span>
+        <div>
+          <h2 class="text-sm sm:text-base font-extrabold text-slate-900">How Daily Update Works</h2>
+          <p class="text-xs text-slate-500">Preserves formulas, styles &amp; weekly rollups</p>
+        </div>
+      </div>
+      <ul class="space-y-2 text-xs text-slate-600 leading-relaxed pt-1 border-t border-slate-100">
+        <li class="flex items-start gap-2">
+          <span class="font-extrabold text-emerald-700 tabular-nums shrink-0">01.</span>
+          <span>Upload yesterday&apos;s <span class="font-bold text-slate-800">.xlsx</span> file to pre-fill each Tehsil&apos;s previous counts and total village limits.</span>
+        </li>
+        <li class="flex items-start gap-2">
+          <span class="font-extrabold text-emerald-700 tabular-nums shrink-0">02.</span>
+          <span>Confirm the report date and update today&apos;s cleaned village counts across the 4 population brackets.</span>
+        </li>
+        <li class="flex items-start gap-2">
+          <span class="font-extrabold text-emerald-700 tabular-nums shrink-0">03.</span>
+          <span>Download the updated 3-sheet Excel workbook or export the official PDF Cleanliness Proforma.</span>
+        </li>
+      </ul>
+    </aside>
+  </div>
+
+  <!-- Main Workspace (Shown once .xlsx is loaded) -->
+  <div id="work" hidden class="space-y-5">
+    <!-- Step 2: Report Date Card -->
+    <section class="bg-white rounded-3xl border border-slate-200 shadow-sm p-4 sm:p-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="w-9 h-9 rounded-2xl bg-amber-600 text-white flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+            </svg>
+          </span>
+          <div class="min-w-0">
+            <label for="date" class="block text-sm sm:text-base font-extrabold text-slate-900">
+              2. Report Date
+            </label>
+            <p class="text-xs text-slate-500 mt-0.5" id="dn"></p>
+          </div>
+        </div>
+        <div class="sm:w-56 shrink-0">
+          <input type="date" id="date" class="w-full min-h-[44px] sm:min-h-[40px] rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-base sm:text-xs font-extrabold text-slate-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:bg-white transition">
+        </div>
+      </div>
+    </section>
+
+    <!-- Tehsil Input Cards Grid -->
+    <div id="cards" class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5"></div>
+
+    <!-- District Summary Card + Export Actions -->
+    <section class="rounded-3xl bg-emerald-900 text-white p-5 shadow-sm space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-emerald-700/80">
+        <div>
+          <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-200 block">
+            District Jhang Daily Summary
+          </span>
+          <span class="text-xs text-emerald-200/90">
+            Cleaned villages vs total villages by population bracket
+          </span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 text-center" id="sum"></div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+        <button id="go" type="button" disabled class="min-h-[48px] inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-45 disabled:cursor-not-allowed text-white font-extrabold text-sm shadow-sm transition whitespace-nowrap">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+          </svg>
+          <span>Update &amp; Download Excel</span>
+        </button>
+        <button id="pdf" type="button" disabled class="min-h-[48px] inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-amber-500 hover:bg-amber-400 disabled:opacity-45 disabled:cursor-not-allowed text-slate-950 font-extrabold text-sm shadow-sm transition whitespace-nowrap">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+          </svg>
+          <span>Download PDF of Cleanliness Proforma</span>
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <div id="msg"></div>
 </main>
+
 <script>
 const NS='http://schemas.openxmlformats.org/spreadsheetml/2006/main';
 const cats=[['> 3000','E','F'],['2000–3000','G','H'],['1000–2000','I','J'],['< 1000','K','L']];
@@ -60,7 +217,9 @@ const msg=(t,e)=>{$('msg').textContent=t;$('msg').className=e?'e':''};
 const addDays=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
 const iso=d=>d.getFullYear()+'-'+P(d.getMonth()+1)+'-'+P(d.getDate());
 
-$('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;msg('');$('work').hidden=true;
+async function loadWorkbookFile(f){
+ if(!f)return;
+ msg('');$('work').hidden=true;
  try{fname=f.name;zip=await JSZip.loadAsync(f);
   const sd=parse(await zip.file('xl/sharedStrings.xml').async('string'));
   ss=[...sd.getElementsByTagName('si')].map(si=>[...si.getElementsByTagName('t')].map(t=>t.textContent).join(''));
@@ -71,24 +230,56 @@ $('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;msg('');$('w
    T.push({name:b,uc:+val(m1,'C'+r)||0,tot:cats.map(k=>+val(m1,k[1]+r)||0),prev:cats.map(k=>+val(m1,k[2]+r)||0)})}
   const dm=val(m1,'A5').match(/(\d+)\/(\d+)\/(\d+)/);fileDate=dm?new Date(+dm[3],dm[2]-1,+dm[1]):new Date();
   let nx=addDays(fileDate,1);if(nx.getDay()===0)nx=addDays(nx,1);
-  $('date').value=iso(nx);$('fi').textContent='Loaded: report dated '+(dm?dm[0]:'unknown')+' · '+T.length+' tehsils';
-  render();$('work').hidden=false;dchg()}catch(x){msg(x.message,1)}};
+  $('date').value=iso(nx);$('fi').textContent='Loaded: '+f.name+' · Report dated '+(dm?dm[0]:'unknown')+' · '+T.length+' tehsils';
+  render();$('work').hidden=false;dchg()}catch(x){msg(x.message,1)}
+}
+
+$('file').onchange=e=>loadWorkbookFile(e.target.files[0]);
+
+const dz=$('dropZone');
+if(dz){
+ ['dragenter','dragover'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();e.stopPropagation();dz.classList.add('border-emerald-600','bg-emerald-100/80')}));
+ ['dragleave','drop'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();e.stopPropagation();dz.classList.remove('border-emerald-600','bg-emerald-100/80')}));
+ dz.addEventListener('drop',e=>{const f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];if(f)loadWorkbookFile(f)});
+}
 
 function render(){const box=$('cards');box.textContent='';
- T.forEach((t,i)=>{const c=h('section','card');const hd=h('h2','',(i+1)+'. '+t.name),ts=h('span','tt');ts.id='tt'+i;hd.appendChild(ts);c.appendChild(hd);const g=h('div','grid');
-  cats.forEach((k,j)=>{const l=h('label');l.appendChild(h('span','','Villages '+k[0]));l.appendChild(h('small','','Last report: '+t.prev[j]+' · of '+t.tot[j]));
-   const inp=document.createElement('input');inp.type='number';inp.inputMode='numeric';inp.min=0;inp.step=1;inp.placeholder='Today';
-   inp.dataset.i=i;inp.dataset.j=j;inp.value=t.prev[j];inp.oninput=check;l.appendChild(inp);g.appendChild(l)});
-  c.appendChild(g);const ta=document.createElement('textarea');ta.rows=2;ta.dataset.i=i;ta.placeholder='Names of villages cleaned (optional)';c.appendChild(ta);box.appendChild(c)});
+ T.forEach((t,i)=>{
+  const c=h('section','bg-white rounded-3xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-3.5');
+  const hd=h('div','flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100');
+  const tw=h('div','flex items-center gap-2 min-w-0');
+  tw.appendChild(h('span','text-xs font-extrabold text-slate-400 tabular-nums',P(i+1)+'.'));
+  tw.appendChild(h('h2','text-sm sm:text-base font-extrabold text-slate-900 truncate',t.name));
+  const ts=h('span','text-xs font-extrabold text-emerald-700 tabular-nums shrink-0');ts.id='tt'+i;
+  hd.appendChild(tw);hd.appendChild(ts);c.appendChild(hd);
+  const g=h('div','grid grid-cols-1 sm:grid-cols-2 gap-3');
+  cats.forEach((k,j)=>{
+   const l=h('label','block rounded-2xl border border-slate-200 bg-slate-50/70 p-3 space-y-1');
+   l.appendChild(h('span','block text-xs font-extrabold text-slate-800','Villages '+k[0]));
+   l.appendChild(h('small','block text-[11px] font-semibold text-slate-500 tabular-nums','Last: '+t.prev[j]+' · Max: '+t.tot[j]));
+   const inp=document.createElement('input');
+   inp.type='number';inp.inputMode='numeric';inp.min=0;inp.step=1;inp.placeholder='Today';
+   inp.className='mt-1.5 w-full min-h-[44px] sm:min-h-[38px] rounded-xl border border-slate-200 bg-white px-3 py-2 text-base sm:text-xs font-extrabold text-slate-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-600';
+   inp.dataset.i=i;inp.dataset.j=j;inp.value=t.prev[j];inp.oninput=check;
+   l.appendChild(inp);g.appendChild(l);
+  });
+  c.appendChild(g);
+  const tw2=h('div','pt-1');
+  tw2.appendChild(h('span','block text-[11px] font-bold text-slate-500 mb-1','Names of villages cleaned today (optional)'));
+  const ta=document.createElement('textarea');
+  ta.rows=2;ta.dataset.i=i;ta.placeholder='Names of villages cleaned (optional)';
+  ta.className='w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs sm:text-sm font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:bg-white transition resize-y';
+  tw2.appendChild(ta);c.appendChild(tw2);box.appendChild(c);
+ });
  check()}
 function check(){let ok=true,tot=[0,0,0,0],all=[0,0,0,0],tt=T.map(()=>0);
  document.querySelectorAll('#cards input').forEach(inp=>{const j=+inp.dataset.j,v=inp.valueAsNumber,t=T[+inp.dataset.i];
   const bad=inp.value!==''&&(!Number.isInteger(v)||v<0||v>t.tot[j]);inp.classList.toggle('bad',bad);
   if(inp.value===''||bad)ok=false;else{tot[j]+=v;tt[+inp.dataset.i]+=v}});
- T.forEach(t=>t.tot.forEach((x,j)=>all[j]+=x));T.forEach((t,i)=>{const e=$('tt'+i);if(e)e.textContent='Today: '+tt[i]+' (last: '+t.prev.reduce((a,b)=>a+b,0)+')'});
+ T.forEach(t=>t.tot.forEach((x,j)=>all[j]+=x));T.forEach((t,i)=>{const e=$('tt'+i);if(e)e.textContent='Today: '+tt[i]+' · Last: '+t.prev.reduce((a,b)=>a+b,0)});
  const cl=tot.reduce((a,b)=>a+b,0),al=all.reduce((a,b)=>a+b,0),s=$('sum');s.textContent='';
- cats.forEach((k,j)=>{const d=h('div');d.appendChild(h('b','',tot[j]+'/'+all[j]));d.appendChild(h('span','',k[0]));s.appendChild(d)});
- const d=h('div');d.appendChild(h('b','',cl+' ('+(al?Math.round(cl*1000/al)/10:0)+'%)'));d.appendChild(h('span','','Total'));s.appendChild(d);
+ cats.forEach((k,j)=>{const d=h('div','rounded-2xl bg-emerald-800/60 border border-emerald-700/60 p-2.5');d.appendChild(h('span','block text-[11px] text-emerald-200 font-semibold',k[0]));d.appendChild(h('b','block text-base sm:text-lg font-extrabold text-white tabular-nums mt-0.5',tot[j]+' / '+all[j]));s.appendChild(d)});
+ const d=h('div','col-span-2 sm:col-span-1 rounded-2xl bg-emerald-800 border border-amber-400/50 p-2.5');d.appendChild(h('span','block text-[11px] text-amber-200 font-bold','Total Cleaned'));d.appendChild(h('b','block text-base sm:text-lg font-black text-amber-300 tabular-nums mt-0.5',cl+' ('+(al?Math.round(cl*1000/al)/10:0)+'%)'));s.appendChild(d);
  $('go').disabled=$('pdf').disabled=!ok||!$('date').value}
 function dchg(){const v=$('date').value;if(!v){check();return}const [y,m,d]=v.split('-').map(Number),w=new Date(y,m-1,d).getDay();
  $('dn').textContent=w===0?'Sunday: the weekly sheet has no Sunday row, so only the daily sheets will update.':['','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][w]+' · weekly row will be filled';check()}
@@ -164,4 +355,6 @@ $('go').onclick=async()=>{$('go').disabled=true;msg('Updating…');
   else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=out;document.body.appendChild(a);a.click();a.remove()}
   msg('Done: '+out+note)}catch(x){msg(x&&x.message||'Download was cancelled.',1)}
  $('go').disabled=false};
-</script></body></html>
+</script>
+</body>
+</html>

@@ -1355,29 +1355,6 @@ export default function App() {
     tehsilState,
   ]);
 
-  const handleSaveAllToFirebase = useCallback(async () => {
-    setFirebaseSyncing(true);
-    try {
-      saveTehsilToStorage(tehsilState);
-      await syncTehsilOnlyToCloud(tehsilState, tehsilPhotos);
-      setLastCloudSyncLabel(new Date().toLocaleTimeString());
-      showToast(
-        'Tehsil-Wise data saved to Firebase (pictures excluded)!',
-        'success'
-      );
-    } catch {
-      showToast('Failed to save data to Firebase.', 'error');
-    } finally {
-      setFirebaseSyncing(false);
-    }
-  }, [
-    saveTehsilToStorage,
-    showToast,
-    syncTehsilOnlyToCloud,
-    tehsilPhotos,
-    tehsilState,
-  ]);
-
   const handleDeleteHistoryEntry = useCallback(
     async (recordId: string) => {
       try {
@@ -1896,10 +1873,8 @@ export default function App() {
             setActivePage('suthra');
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
-          firebaseSyncing={firebaseSyncing}
           lastCloudSyncLabel={lastCloudSyncLabel}
           cloudHistory={cloudHistory}
-          onSaveAllToFirebase={handleSaveAllToFirebase}
           onRestoreHistoryEntry={handleRestoreHistoryEntry}
           onDeleteHistoryEntry={handleDeleteHistoryEntry}
         />
@@ -1932,8 +1907,8 @@ export default function App() {
           onSaveTehsilToFirebase={handleSaveTehsilToFirebase}
         />
       ) : activePage === 'suthra' ? (
-        <main className="w-full h-[calc(100dvh-3.5rem)] flex flex-col bg-slate-100">
-          <div className="shrink-0 bg-white border-b border-slate-200 px-3.5 sm:px-6 py-2 overflow-x-auto">
+        <main className="w-full h-[calc(100dvh-3.5rem)] flex flex-col bg-slate-50">
+          <div className="shrink-0 bg-white border-b border-slate-200 px-3.5 sm:px-6 py-2.5 overflow-x-auto">
             <div className="max-w-[1680px] mx-auto flex items-center">
               <div
                 role="tablist"
@@ -1945,7 +1920,7 @@ export default function App() {
                   role="tab"
                   aria-selected={suthraTab === 'portal'}
                   onClick={() => setSuthraTab('portal')}
-                  className={`min-h-[40px] px-4 py-2 text-xs sm:text-sm font-bold rounded-lg transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 ${
+                  className={`min-h-[44px] sm:min-h-[40px] px-4 py-2 text-xs sm:text-sm font-bold rounded-lg transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 ${
                     suthraTab === 'portal'
                       ? 'bg-[#064e3b] text-white shadow-sm'
                       : 'text-slate-700 hover:text-slate-900 hover:bg-white/60'
@@ -1958,7 +1933,7 @@ export default function App() {
                   role="tab"
                   aria-selected={suthraTab === 'updater'}
                   onClick={() => setSuthraTab('updater')}
-                  className={`min-h-[40px] px-4 py-2 text-xs sm:text-sm font-bold rounded-lg transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 ${
+                  className={`min-h-[44px] sm:min-h-[40px] px-4 py-2 text-xs sm:text-sm font-bold rounded-lg transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 ${
                     suthraTab === 'updater'
                       ? 'bg-[#064e3b] text-white shadow-sm'
                       : 'text-slate-700 hover:text-slate-900 hover:bg-white/60'

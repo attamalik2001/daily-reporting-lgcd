@@ -2,9 +2,7 @@ import React, { useMemo, useState } from 'react';
 import {
   ArrowRight,
   Building2,
-  Database,
   FileSpreadsheet,
-  Loader2,
   RotateCcw,
   Trash2,
   X,
@@ -15,10 +13,8 @@ import { FirebaseDailyHistoryEntry } from '../utils/firebaseSync';
 interface DashboardPageProps {
   onOpenTehsilReport: () => void;
   onOpenSuthraReport: () => void;
-  firebaseSyncing: boolean;
   lastCloudSyncLabel: string | null;
   cloudHistory: FirebaseDailyHistoryEntry[];
-  onSaveAllToFirebase: () => void;
   onRestoreHistoryEntry: (entry: FirebaseDailyHistoryEntry) => void;
   onDeleteHistoryEntry: (recordId: string) => void;
 }
@@ -26,10 +22,8 @@ interface DashboardPageProps {
 export const DashboardPage: React.FC<DashboardPageProps> = ({
   onOpenTehsilReport,
   onOpenSuthraReport,
-  firebaseSyncing,
   lastCloudSyncLabel,
   cloudHistory,
-  onSaveAllToFirebase,
   onRestoreHistoryEntry,
   onDeleteHistoryEntry,
 }) => {
@@ -107,22 +101,6 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                 </button>
               )}
             </div>
-
-            <button
-              type="button"
-              disabled={firebaseSyncing}
-              onClick={onSaveAllToFirebase}
-              className="min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 disabled:opacity-60 text-white font-extrabold text-xs sm:text-sm shadow-sm active:scale-[0.98] transition whitespace-nowrap"
-            >
-              {firebaseSyncing ? (
-                <Loader2 className="w-4 h-4 animate-spin shrink-0 text-amber-300" />
-              ) : (
-                <Database className="w-4 h-4 shrink-0 text-amber-300" />
-              )}
-              <span>
-                {firebaseSyncing ? 'Saving Data...' : 'Save Data to Firebase'}
-              </span>
-            </button>
           </div>
         </div>
 
@@ -139,11 +117,8 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                 </span>
               ) : (
                 <span>
-                  No date-wise records saved yet. Open a report above or tap{' '}
-                  <span className="font-bold text-slate-800">
-                    Save Data to Firebase
-                  </span>{' '}
-                  to record today&apos;s data.
+                  No date-wise records saved yet. Open a report above to record
+                  and save today&apos;s data.
                 </span>
               )}
             </div>
