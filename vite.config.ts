@@ -1,9 +1,20 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
+import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
 import {VitePWA} from 'vite-plugin-pwa';
+
+function fileContentHash(relPath: string): string {
+  const fullPath = path.resolve(__dirname, relPath);
+  if (!fs.existsSync(fullPath)) return 'dev';
+  return crypto
+    .createHash('md5')
+    .update(fs.readFileSync(fullPath))
+    .digest('hex')
+    .slice(0, 10);
+}
 
 export default defineConfig(() => {
   const rawBase = process.env.VITE_BASE_PATH?.trim();
@@ -13,6 +24,16 @@ export default defineConfig(() => {
 
   return {
     base,
+    define: {
+      __SUTHRA_PORTAL_VERSION__: JSON.stringify(
+        fileContentHash('public/assets/aistudio/suthra_34c17614.html')
+      ),
+      __SUTHRA_UPDATER_VERSION__: JSON.stringify(
+        fileContentHash(
+          'public/assets/aistudio/Suthra_Punjab___Daily_Report_Updater_966f674a.html'
+        )
+      ),
+    },
     plugins: [
       react(),
       tailwindcss(),
@@ -58,8 +79,16 @@ export default defineConfig(() => {
           ],
         },
         workbox: {
+          cacheId: 'lgcd-jhang-v2',
+          cleanupOutdatedCaches: true,
+          clientsClaim: true,
+          skipWaiting: true,
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
           globPatterns: ['**/*.{js,css,html,ico,png,jpg,jpeg,svg,woff,woff2}'],
+          // Only skip cache-busting for Vite's content-hashed bundle assets, NOT static HTML/files under assets/aistudio/
+          dontCacheBustURLsMatching: /^assets\/(?!aistudio\/)/,
+          ignoreURLParametersMatching: [/^v$/],
+          navigateFallbackDenylist: [/\/assets\/aistudio\//],
           runtimeCaching: [
             {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
@@ -83,6 +112,20 @@ export default defineConfig(() => {
                 expiration: {
                   maxEntries: 10,
                   maxAgeSeconds: 60 * 60 * 24 * 365,
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
+              },
+            },
+            {
+              urlPattern: /^https:\/\/(cdn\.tailwindcss\.com|cdnjs\.cloudflare\.com)\/.*/i,
+              handler: 'StaleWhileRevalidate',
+              options: {
+                cacheName: 'suthra-cdn-assets-cache',
+                expiration: {
+                  maxEntries: 20,
+                  maxAgeSeconds: 60 * 60 * 24 * 30,
                 },
                 cacheableResponse: {
                   statuses: [0, 200],

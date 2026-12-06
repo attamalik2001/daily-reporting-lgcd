@@ -6,7 +6,9 @@
 <title>Suthra Punjab – Daily Report Updater | LG&amp;CD District Jhang</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <script>
-  tailwind.config = { darkMode: 'class' };
+  if (typeof tailwind !== 'undefined') {
+    tailwind.config = { darkMode: 'class' };
+  }
 </script>
 <script>
   (function () {

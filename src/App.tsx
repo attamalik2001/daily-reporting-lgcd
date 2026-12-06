@@ -275,7 +275,7 @@ export default function App() {
   useEffect(() => {
     postThemeToIframe(portalIframeRef.current, theme);
     postThemeToIframe(updaterIframeRef.current, theme);
-  }, [theme, activePage, postThemeToIframe]);
+  }, [theme, activePage, suthraTab, postThemeToIframe]);
 
   const showToast = useCallback(
     (message: string, type: ToastItem['type'] = 'success') => {
@@ -1991,7 +1991,7 @@ export default function App() {
           <div className="flex-1 min-h-0 w-full relative">
             <iframe
               ref={portalIframeRef}
-              src={`${import.meta.env.BASE_URL}assets/aistudio/suthra_34c17614.html`}
+              src={`${import.meta.env.BASE_URL}assets/aistudio/suthra_34c17614.html?v=${__SUTHRA_PORTAL_VERSION__}`}
               title="Daily Suthra Punjab Report"
               onLoad={() => postThemeToIframe(portalIframeRef.current, theme)}
               className={
@@ -2002,7 +2002,7 @@ export default function App() {
             />
             <iframe
               ref={updaterIframeRef}
-              src={`${import.meta.env.BASE_URL}assets/aistudio/Suthra_Punjab___Daily_Report_Updater_966f674a.html`}
+              src={`${import.meta.env.BASE_URL}assets/aistudio/Suthra_Punjab___Daily_Report_Updater_966f674a.html?v=${__SUTHRA_UPDATER_VERSION__}`}
               title="Suthra Punjab-Daily Report Updater"
               onLoad={() => postThemeToIframe(updaterIframeRef.current, theme)}
               className={
