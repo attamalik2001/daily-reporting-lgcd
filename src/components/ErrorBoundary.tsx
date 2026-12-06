@@ -28,18 +28,18 @@ export class ErrorBoundary extends React.Component<
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
-          <div className="max-w-md w-full bg-white rounded-3xl border border-slate-200 shadow-sm p-6 text-center space-y-4">
-            <h1 className="text-lg font-extrabold text-slate-900">
+        <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center p-4">
+          <div className="max-w-md w-full bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm p-6 text-center space-y-4">
+            <h1 className="text-lg font-extrabold text-slate-900 dark:text-slate-100">
               Something went wrong
             </h1>
-            <p className="text-xs sm:text-sm text-slate-600 break-words">
+            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 break-words">
               {this.state.message}
             </p>
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="min-h-[44px] w-full rounded-2xl bg-emerald-700 hover:bg-emerald-600 text-white font-extrabold text-sm transition"
+              className="min-h-[44px] w-full rounded-2xl bg-emerald-700 hover:bg-emerald-600 dark:bg-emerald-600 dark:hover:bg-emerald-500 text-white font-extrabold text-sm transition"
             >
               Reload App
             </button>

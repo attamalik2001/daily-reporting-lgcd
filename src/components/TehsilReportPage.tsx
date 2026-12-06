@@ -157,14 +157,14 @@ export const TehsilReportPage: React.FC<TehsilReportPageProps> = ({
     <>
       {/* Mobile View Switcher */}
       <div className="lg:hidden px-3.5 pt-3">
-        <div className="grid grid-cols-2 gap-1.5 bg-slate-200/80 p-1 rounded-2xl border border-slate-200">
+        <div className="grid grid-cols-2 gap-1.5 bg-slate-200/80 dark:bg-slate-800/90 p-1 rounded-2xl border border-slate-200 dark:border-slate-700">
           <button
             type="button"
             onClick={() => setMobileTab('controls')}
             className={`min-h-[44px] py-2 px-3 rounded-xl text-xs font-extrabold transition whitespace-nowrap ${
               mobileTab === 'controls'
-                ? 'bg-white text-emerald-900 shadow-sm'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-white dark:bg-slate-900 text-emerald-900 dark:text-emerald-300 shadow-sm'
+                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
             1. Tehsil Upload &amp; Counts
@@ -174,8 +174,8 @@ export const TehsilReportPage: React.FC<TehsilReportPageProps> = ({
             onClick={() => setMobileTab('preview')}
             className={`min-h-[44px] py-2 px-3 rounded-xl text-xs font-extrabold transition whitespace-nowrap tabular-nums ${
               mobileTab === 'preview'
-                ? 'bg-white text-emerald-900 shadow-sm'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-white dark:bg-slate-900 text-emerald-900 dark:text-emerald-300 shadow-sm'
+                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
             2. Slide Preview ({totalSlidesCount})
@@ -191,17 +191,17 @@ export const TehsilReportPage: React.FC<TehsilReportPageProps> = ({
           } w-full lg:w-[470px] xl:w-[500px] shrink-0 space-y-4 sm:space-y-5 min-w-0`}
         >
           {/* 1. Tehsil-Wise Counts & Picture Upload */}
-          <section className="bg-white rounded-3xl border border-slate-200 shadow-sm p-4 sm:p-5">
+          <section className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm p-4 sm:p-5">
             <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
               <div className="flex items-center gap-2.5 min-w-0">
-                <span className="w-9 h-9 rounded-2xl bg-emerald-700 text-white flex items-center justify-center shrink-0">
+                <span className="w-9 h-9 rounded-2xl bg-emerald-700 dark:bg-emerald-600 text-white flex items-center justify-center shrink-0">
                   <Building2 className="w-5 h-5" />
                 </span>
                 <div className="min-w-0">
-                  <h2 className="text-sm font-extrabold text-slate-900 truncate">
+                  <h2 className="text-sm font-extrabold text-slate-900 dark:text-slate-100 truncate">
                     1. Tehsil Pictures &amp; Counts
                   </h2>
-                  <p className="text-[11px] text-slate-500 truncate">
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
                     Upload pictures per Tehsil — auto-counted into report
                   </p>
                 </div>
@@ -211,7 +211,7 @@ export const TehsilReportPage: React.FC<TehsilReportPageProps> = ({
                 type="button"
                 onClick={onSyncJhangFromDaily}
                 title={`Sync Tehsil Jhang counts (${jhangDailyTodayCount}) and ${jhangDailyPhotosCount} photos from Daily Report`}
-                className="min-h-[40px] sm:min-h-[34px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-extrabold transition whitespace-nowrap"
+                className="min-h-[40px] sm:min-h-[34px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-xs font-extrabold transition whitespace-nowrap"
               >
                 <ArrowRightLeft className="w-3.5 h-3.5 shrink-0" />
                 <span>
@@ -225,11 +225,11 @@ export const TehsilReportPage: React.FC<TehsilReportPageProps> = ({
             </div>
 
             {/* Slide Photo Layout & Fit Mode Controls */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-4 pb-3.5 border-b border-slate-100">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-4 pb-3.5 border-b border-slate-100 dark:border-slate-800">
               <div>
                 <label
                   htmlFor="tehsilGridLayoutSelect"
-                  className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1"
+                  className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1"
                 >
                   Pictures Per Slide
                 </label>
@@ -239,7 +239,7 @@ export const TehsilReportPage: React.FC<TehsilReportPageProps> = ({
                   onChange={(e) =>
                     onUpdateField('gridLayout', e.target.value as GridLayoutKey)
                   }
-                  className="w-full min-h-[44px] sm:min-h-[38px] rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-base sm:text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                  className="w-full min-h-[44px] sm:min-h-[38px] rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-base sm:text-xs font-bold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-600 dark:focus:ring-emerald-500"
                 >
                   <option value="4x2">8 per slide (4×2 Default)</option>
                   <option value="3x2">6 per slide (3×2)</option>
@@ -250,7 +250,7 @@ export const TehsilReportPage: React.FC<TehsilReportPageProps> = ({
               <div>
                 <label
                   htmlFor="tehsilFitModeSelect"
-                  className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1"
+                  className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1"
                 >
                   Image Fit Mode
                 </label>
@@ -260,7 +260,7 @@ export const TehsilReportPage: React.FC<TehsilReportPageProps> = ({
                   onChange={(e) =>
                     onUpdateField('fitMode', e.target.value as FitMode)
                   }
-                  className="w-full min-h-[44px] sm:min-h-[38px] rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-base sm:text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                  className="w-full min-h-[44px] sm:min-h-[38px] rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-base sm:text-xs font-bold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-600 dark:focus:ring-emerald-500"
                 >
                   <option value="contain">Full Image / Preserve GPS</option>
                   <option value="cover">Fill Frame (Cover)</option>
@@ -278,27 +278,27 @@ export const TehsilReportPage: React.FC<TehsilReportPageProps> = ({
                 return (
                   <div
                     key={row.id}
-                    className="rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-3"
+                    className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 p-3.5 space-y-3"
                   >
                     {/* Card Header */}
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2 min-w-0">
-                        <span className="text-xs font-extrabold text-slate-400 tabular-nums">
+                        <span className="text-xs font-extrabold text-slate-400 dark:text-slate-500 tabular-nums">
                           0{idx + 1}.
                         </span>
-                        <h3 className="text-sm font-extrabold text-slate-900 truncate">
+                        <h3 className="text-sm font-extrabold text-slate-900 dark:text-slate-100 truncate">
                           Tehsil {row.name}
                         </h3>
                       </div>
                       <div className="text-right shrink-0 text-xs tabular-nums">
-                        <span className="font-bold text-emerald-700">
+                        <span className="font-bold text-emerald-700 dark:text-emerald-400">
                           {row.photoCount} {row.photoCount === 1 ? 'pic' : 'pics'}
                         </span>
-                        <span className="mx-1.5 text-slate-300" aria-hidden="true">
+                        <span className="mx-1.5 text-slate-300 dark:text-slate-600" aria-hidden="true">
                           ·
                         </span>
-                        <span className="font-semibold text-slate-500">Total </span>
-                        <span className="font-black text-slate-900">
+                        <span className="font-semibold text-slate-500 dark:text-slate-400">Total </span>
+                        <span className="font-black text-slate-900 dark:text-slate-100">
                           {row.total.toLocaleString()}
                         </span>
                       </div>
@@ -331,8 +331,8 @@ export const TehsilReportPage: React.FC<TehsilReportPageProps> = ({
                       }}
                       className={`relative cursor-pointer rounded-xl border-2 border-dashed transition px-3 py-2.5 flex items-center justify-between gap-2 ${
                         isDraggingHere
-                          ? 'border-emerald-600 bg-emerald-100/80'
-                          : 'border-emerald-300 bg-white hover:bg-emerald-50/60 hover:border-emerald-500'
+                          ? 'border-emerald-600 dark:border-emerald-400 bg-emerald-100/80 dark:bg-emerald-950/70'
+                          : 'border-emerald-300 dark:border-emerald-800 bg-white dark:bg-slate-900 hover:bg-emerald-50/60 dark:hover:bg-emerald-950/40 hover:border-emerald-500 dark:hover:border-emerald-600'
                       }`}
                     >
                       <input
@@ -347,42 +347,42 @@ export const TehsilReportPage: React.FC<TehsilReportPageProps> = ({
                         className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                       />
                       <div className="flex items-center gap-2.5 min-w-0">
-                        <div className="w-8 h-8 rounded-lg bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-700 shrink-0">
+                        <div className="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-950/70 border border-emerald-200 dark:border-emerald-800 flex items-center justify-center text-emerald-700 dark:text-emerald-400 shrink-0">
                           <CloudUpload className="w-4 h-4" />
                         </div>
                         <div className="min-w-0">
-                          <p className="text-xs font-extrabold text-slate-800 truncate">
+                          <p className="text-xs font-extrabold text-slate-800 dark:text-slate-100 truncate">
                             Upload {row.name} Pictures
                           </p>
-                          <p className="text-[11px] text-slate-500 truncate">
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
                             Adds slides &amp; auto-counts Today
                           </p>
                         </div>
                       </div>
-                      <span className="text-[11px] font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg shrink-0">
+                      <span className="text-[11px] font-extrabold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/70 border border-emerald-200 dark:border-emerald-800 px-2.5 py-1 rounded-lg shrink-0">
                         Select
                       </span>
                     </div>
 
                     {isUploadingHere && uploadStatus && (
-                      <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2 text-xs font-bold text-emerald-800 flex items-center gap-2">
-                        <Loader2 className="w-4 h-4 animate-spin text-emerald-600 shrink-0" />
+                      <div className="rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 px-3 py-2 text-xs font-bold text-emerald-800 dark:text-emerald-300 flex items-center gap-2">
+                        <Loader2 className="w-4 h-4 animate-spin text-emerald-600 dark:text-emerald-400 shrink-0" />
                         <span className="truncate">{uploadStatus}</span>
                       </div>
                     )}
 
                     {/* Per-Tehsil Photo Tray */}
                     {tehsilPhotos.length > 0 && (
-                      <div className="rounded-xl bg-white border border-slate-200 p-2 space-y-2">
+                      <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-2 space-y-2">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-[11px] font-bold text-slate-500 tabular-nums">
+                          <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 tabular-nums">
                             {tehsilPhotos.length} uploaded for {row.name}
                           </span>
                           <div className="flex items-center gap-1.5">
                             <button
                               type="button"
                               onClick={() => onRemoveTehsilDuplicates(row.id)}
-                              className="min-h-[30px] inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-[11px] font-bold transition"
+                              className="min-h-[30px] inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-amber-50 dark:bg-amber-950/60 hover:bg-amber-100 dark:hover:bg-amber-900/60 text-amber-900 dark:text-amber-200 border border-amber-200 dark:border-amber-800 text-[11px] font-bold transition"
                             >
                               <Copy className="w-3 h-3 shrink-0" />
                               Dedup
@@ -390,7 +390,7 @@ export const TehsilReportPage: React.FC<TehsilReportPageProps> = ({
                             <button
                               type="button"
                               onClick={() => onClearTehsilPhotos(row.id)}
-                              className="min-h-[30px] inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-bold transition"
+                              className="min-h-[30px] inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-rose-50 dark:bg-rose-950/60 hover:bg-rose-100 dark:hover:bg-rose-900/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 text-[11px] font-bold transition"
                             >
                               <Trash2 className="w-3 h-3 shrink-0" />
                               Clear
@@ -402,22 +402,22 @@ export const TehsilReportPage: React.FC<TehsilReportPageProps> = ({
                           {tehsilPhotos.map((photo, pIdx) => (
                             <div
                               key={photo.id}
-                              className="flex items-center gap-2 p-1 rounded-lg bg-slate-50 border border-slate-200/70"
+                              className="flex items-center gap-2 p-1 rounded-lg bg-slate-50 dark:bg-slate-950/70 border border-slate-200/70 dark:border-slate-800"
                             >
-                              <span className="w-4 text-center text-[10px] font-extrabold text-slate-400 tabular-nums">
+                              <span className="w-4 text-center text-[10px] font-extrabold text-slate-400 dark:text-slate-500 tabular-nums">
                                 {pIdx + 1}
                               </span>
                               <img
                                 src={photo.dataUrl}
                                 alt={photo.name}
                                 referrerPolicy="no-referrer"
-                                className="w-8 h-8 rounded object-cover border border-slate-200 shrink-0 bg-white"
+                                className="w-8 h-8 rounded object-cover border border-slate-200 dark:border-slate-700 shrink-0 bg-white dark:bg-slate-900"
                               />
                               <div className="flex-1 min-w-0">
-                                <p className="text-[11px] font-bold text-slate-800 truncate">
+                                <p className="text-[11px] font-bold text-slate-800 dark:text-slate-100 truncate">
                                   {photo.name}
                                 </p>
-                                <p className="text-[10px] text-slate-500 tabular-nums">
+                                <p className="text-[10px] text-slate-500 dark:text-slate-400 tabular-nums">
                                   {photo.width}×{photo.height} ·{' '}
                                   {formatBytes(photo.optimizedSize)}
                                 </p>
@@ -427,7 +427,7 @@ export const TehsilReportPage: React.FC<TehsilReportPageProps> = ({
                                 onClick={() =>
                                   onRemoveTehsilPhoto(row.id, photo.id)
                                 }
-                                className="min-w-[32px] min-h-[32px] flex items-center justify-center rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition shrink-0"
+                                className="min-w-[32px] min-h-[32px] flex items-center justify-center rounded-lg text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/60 transition shrink-0"
                                 aria-label={`Remove ${photo.name}`}
                               >
                                 <X className="w-3.5 h-3.5" />
@@ -443,7 +443,7 @@ export const TehsilReportPage: React.FC<TehsilReportPageProps> = ({
                       <div>
                         <label
                           htmlFor={`${row.id}-prev`}
-                          className="block text-[11px] font-bold text-slate-500 mb-1 truncate"
+                          className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1 truncate"
                         >
                           Prev Year
                         </label>
@@ -459,13 +459,13 @@ export const TehsilReportPage: React.FC<TehsilReportPageProps> = ({
                               Math.max(0, Number(e.target.value) || 0)
                             )
                           }
-                          className="w-full min-h-[44px] sm:min-h-[38px] rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-base sm:text-xs font-extrabold text-slate-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                          className="w-full min-h-[44px] sm:min-h-[38px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-2 text-base sm:text-xs font-extrabold text-slate-900 dark:text-slate-100 tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-600 dark:focus:ring-emerald-500"
                         />
                       </div>
                       <div>
                         <label
                           htmlFor={`${row.id}-curr`}
-                          className="block text-[11px] font-bold text-slate-500 mb-1 truncate"
+                          className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1 truncate"
                         >
                           Curr Prior
                         </label>
@@ -481,13 +481,13 @@ export const TehsilReportPage: React.FC<TehsilReportPageProps> = ({
                               Math.max(0, Number(e.target.value) || 0)
                             )
                           }
-                          className="w-full min-h-[44px] sm:min-h-[38px] rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-base sm:text-xs font-extrabold text-slate-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                          className="w-full min-h-[44px] sm:min-h-[38px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-2 text-base sm:text-xs font-extrabold text-slate-900 dark:text-slate-100 tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-600 dark:focus:ring-emerald-500"
                         />
                       </div>
                       <div>
                         <label
                           htmlFor={`${row.id}-today`}
-                          className="block text-[11px] font-bold text-emerald-800 mb-1 truncate"
+                          className="block text-[11px] font-bold text-emerald-800 dark:text-emerald-400 mb-1 truncate"
                         >
                           Today ({row.manualOverride ? 'Manual' : 'Auto'})
                         </label>
@@ -504,7 +504,7 @@ export const TehsilReportPage: React.FC<TehsilReportPageProps> = ({
                               Math.max(0, Number(e.target.value) || 0)
                             )
                           }
-                          className="w-full min-h-[44px] sm:min-h-[38px] rounded-xl border border-emerald-300 bg-emerald-50/70 disabled:bg-emerald-50/90 disabled:text-emerald-900 px-2.5 py-2 text-base sm:text-xs font-black text-emerald-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                          className="w-full min-h-[44px] sm:min-h-[38px] rounded-xl border border-emerald-300 dark:border-emerald-700 bg-emerald-50/70 dark:bg-emerald-950/50 disabled:bg-emerald-50/90 dark:disabled:bg-emerald-950/70 disabled:text-emerald-900 dark:disabled:text-emerald-300 px-2.5 py-2 text-base sm:text-xs font-black text-emerald-900 dark:text-emerald-300 tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-600 dark:focus:ring-emerald-500"
                         />
                       </div>
                     </div>
@@ -521,9 +521,9 @@ export const TehsilReportPage: React.FC<TehsilReportPageProps> = ({
                               e.target.checked
                             )
                           }
-                          className="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 border-slate-300"
+                          className="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900"
                         />
-                        <span className="text-[11px] font-semibold text-slate-600">
+                        <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-400">
                           Manual override {row.name} Today count
                         </span>
                       </label>
@@ -534,8 +534,8 @@ export const TehsilReportPage: React.FC<TehsilReportPageProps> = ({
             </div>
 
             {/* District Jhang Total Live Card */}
-            <div className="mt-4 rounded-2xl bg-emerald-900 text-white p-4">
-              <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-emerald-700/80">
+            <div className="mt-4 rounded-2xl bg-emerald-900 dark:bg-emerald-950 dark:border dark:border-emerald-800/80 text-white p-4">
+              <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-emerald-700/80 dark:border-emerald-800">
                 <div>
                   <span className="text-xs font-extrabold uppercase tracking-wider text-emerald-200 block">
                     District Jhang Total
@@ -583,7 +583,7 @@ export const TehsilReportPage: React.FC<TehsilReportPageProps> = ({
               <button
                 type="button"
                 onClick={onSaveReport}
-                className="min-h-[44px] inline-flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-extrabold transition whitespace-nowrap"
+                className="min-h-[44px] inline-flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 dark:bg-emerald-600 dark:hover:bg-emerald-500 text-white text-xs font-extrabold transition whitespace-nowrap"
               >
                 <Save className="w-4 h-4 shrink-0" />
                 <span>Save Counts</span>
@@ -592,7 +592,7 @@ export const TehsilReportPage: React.FC<TehsilReportPageProps> = ({
               <button
                 type="button"
                 onClick={() => setRolloverConfirmOpen(true)}
-                className="min-h-[44px] inline-flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-extrabold transition whitespace-nowrap"
+                className="min-h-[44px] inline-flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/60 hover:bg-amber-100 dark:hover:bg-amber-900/60 text-amber-900 dark:text-amber-200 border border-amber-300 dark:border-amber-800 text-xs font-extrabold transition whitespace-nowrap"
               >
                 <RotateCw className="w-4 h-4 shrink-0" />
                 <span>Roll Over Day</span>
@@ -603,7 +603,7 @@ export const TehsilReportPage: React.FC<TehsilReportPageProps> = ({
               type="button"
               disabled={firebaseSyncing}
               onClick={onSaveTehsilToFirebase}
-              className="mt-2.5 w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-60 text-white text-xs font-extrabold transition"
+              className="mt-2.5 w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 dark:border dark:border-slate-700 disabled:opacity-60 text-white text-xs font-extrabold transition"
             >
               {firebaseSyncing ? (
                 <Loader2 className="w-4 h-4 animate-spin text-amber-300 shrink-0" />
@@ -619,16 +619,16 @@ export const TehsilReportPage: React.FC<TehsilReportPageProps> = ({
           </section>
 
           {/* 2. Period Labels, Report Date & Headers */}
-          <section className="bg-white rounded-3xl border border-slate-200 shadow-sm p-4 sm:p-5">
+          <section className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm p-4 sm:p-5">
             <div className="flex items-center gap-2.5 mb-3">
               <span className="w-9 h-9 rounded-2xl bg-amber-600 text-white flex items-center justify-center shrink-0">
                 <PenLine className="w-5 h-5" />
               </span>
               <div className="min-w-0">
-                <h2 className="text-sm font-extrabold text-slate-900 truncate">
+                <h2 className="text-sm font-extrabold text-slate-900 dark:text-slate-100 truncate">
                   2. Report Date &amp; Table Headers
                 </h2>
-                <p className="text-[11px] text-slate-500 truncate">
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
                   Syncs Slide 1, Slide 2 &amp; export filename
                 </p>
               </div>
@@ -639,7 +639,7 @@ export const TehsilReportPage: React.FC<TehsilReportPageProps> = ({
                 <div>
                   <label
                     htmlFor="tehsilDateInput"
-                    className="block text-[11px] font-bold text-slate-500 mb-1"
+                    className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1"
                   >
                     Report Date
                   </label>
@@ -650,13 +650,13 @@ export const TehsilReportPage: React.FC<TehsilReportPageProps> = ({
                     onChange={(e) => {
                       if (e.target.value) onReportDateChange(e.target.value);
                     }}
-                    className="w-full min-h-[44px] sm:min-h-[38px] rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-base sm:text-xs font-extrabold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                    className="w-full min-h-[44px] sm:min-h-[38px] rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-base sm:text-xs font-extrabold text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-600 dark:focus:ring-emerald-500"
                   />
                 </div>
                 <div>
                   <label
                     htmlFor="tehsilInitiativeInput"
-                    className="block text-[11px] font-bold text-slate-500 mb-1"
+                    className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1"
                   >
                     Top Center Header
                   </label>
@@ -667,7 +667,7 @@ export const TehsilReportPage: React.FC<TehsilReportPageProps> = ({
                     onChange={(e) =>
                       onUpdateField('initiativeHeader', e.target.value)
                     }
-                    className="w-full min-h-[44px] sm:min-h-[38px] rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-base sm:text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                    className="w-full min-h-[44px] sm:min-h-[38px] rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-base sm:text-xs font-bold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-600 dark:focus:ring-emerald-500"
                   />
                 </div>
               </div>
@@ -676,7 +676,7 @@ export const TehsilReportPage: React.FC<TehsilReportPageProps> = ({
                 <div>
                   <label
                     htmlFor="tehsilPrevLabelInput"
-                    className="block text-[11px] font-bold text-slate-500 mb-1"
+                    className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1"
                   >
                     Previous Year Column Header
                   </label>
@@ -685,21 +685,21 @@ export const TehsilReportPage: React.FC<TehsilReportPageProps> = ({
                     type="text"
                     value={state.prevYearLabel}
                     onChange={(e) => onUpdateField('prevYearLabel', e.target.value)}
-                    className="w-full min-h-[44px] sm:min-h-[38px] rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-base sm:text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                    className="w-full min-h-[44px] sm:min-h-[38px] rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-base sm:text-xs font-semibold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-600 dark:focus:ring-emerald-500"
                   />
                 </div>
                 <div>
                   <div className="flex items-center justify-between mb-1">
                     <label
                       htmlFor="tehsilCurrLabelInput"
-                      className="block text-[11px] font-bold text-slate-500"
+                      className="block text-[11px] font-bold text-slate-500 dark:text-slate-400"
                     >
                       Current Year Prior Header
                     </label>
                     <button
                       type="button"
                       onClick={onSyncPeriod2Label}
-                      className="text-[11px] font-extrabold text-emerald-700 hover:underline py-0.5"
+                      className="text-[11px] font-extrabold text-emerald-700 dark:text-emerald-400 hover:underline py-0.5"
                     >
                       Sync yesterday
                     </button>
@@ -712,7 +712,7 @@ export const TehsilReportPage: React.FC<TehsilReportPageProps> = ({
                       onUpdateField('currYearLabel', e.target.value);
                       onUpdateField('currYearLabelAuto', false);
                     }}
-                    className="w-full min-h-[44px] sm:min-h-[38px] rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-base sm:text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                    className="w-full min-h-[44px] sm:min-h-[38px] rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-base sm:text-xs font-semibold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-600 dark:focus:ring-emerald-500"
                   />
                 </div>
               </div>
@@ -720,7 +720,7 @@ export const TehsilReportPage: React.FC<TehsilReportPageProps> = ({
               <div>
                 <label
                   htmlFor="tehsilDeptInput"
-                  className="block text-[11px] font-bold text-slate-500 mb-1"
+                  className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1"
                 >
                   Department Name
                 </label>
@@ -729,14 +729,14 @@ export const TehsilReportPage: React.FC<TehsilReportPageProps> = ({
                   type="text"
                   value={state.departmentName}
                   onChange={(e) => onUpdateField('departmentName', e.target.value)}
-                  className="w-full min-h-[44px] sm:min-h-[38px] rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-base sm:text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                  className="w-full min-h-[44px] sm:min-h-[38px] rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-base sm:text-xs font-bold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-600 dark:focus:ring-emerald-500"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor="tehsilTitleInput"
-                  className="block text-[11px] font-bold text-slate-500 mb-1"
+                  className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1"
                 >
                   Report Title
                 </label>
@@ -745,7 +745,7 @@ export const TehsilReportPage: React.FC<TehsilReportPageProps> = ({
                   type="text"
                   value={state.reportTitle}
                   onChange={(e) => onUpdateField('reportTitle', e.target.value)}
-                  className="w-full min-h-[44px] sm:min-h-[38px] rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-base sm:text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                  className="w-full min-h-[44px] sm:min-h-[38px] rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-base sm:text-xs font-bold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-600 dark:focus:ring-emerald-500"
                 />
               </div>
             </div>
@@ -759,21 +759,21 @@ export const TehsilReportPage: React.FC<TehsilReportPageProps> = ({
           } flex-1 min-w-0 w-full space-y-4 sm:space-y-5 lg:sticky lg:top-[76px]`}
         >
           {/* Desktop Main Toolbar */}
-          <div className="hidden lg:block bg-white rounded-3xl border border-slate-200 shadow-sm p-5">
+          <div className="hidden lg:block bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm p-5">
             <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
               <div className="min-w-0">
-                <div className="flex items-center gap-2 text-xs text-slate-500">
-                  <span className="font-extrabold uppercase tracking-wider text-emerald-700">
+                <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                  <span className="font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
                     Tehsil-Wise Presentation Ready
                   </span>
                   <span aria-hidden="true">·</span>
-                  <span className="font-semibold text-slate-600 tabular-nums">
+                  <span className="font-semibold text-slate-600 dark:text-slate-300 tabular-nums">
                     2 + {photoSlides.length} Tehsil photo{' '}
                     {photoSlides.length === 1 ? 'slide' : 'slides'} (
                     {totalPhotosCount} pics)
                   </span>
                 </div>
-                <p className="text-sm font-extrabold text-slate-800 mt-0.5 truncate">
+                <p className="text-sm font-extrabold text-slate-800 dark:text-slate-100 mt-0.5 truncate">
                   {getTehsilExportBaseFilename(state.reportDateIso)}.pptx
                 </p>
               </div>
@@ -783,7 +783,7 @@ export const TehsilReportPage: React.FC<TehsilReportPageProps> = ({
               <button
                 type="button"
                 onClick={onExportPptx}
-                className="min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl bg-emerald-700 hover:bg-emerald-600 text-white font-extrabold text-xs sm:text-sm shadow-sm transition whitespace-nowrap"
+                className="min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl bg-emerald-700 hover:bg-emerald-600 dark:bg-emerald-600 dark:hover:bg-emerald-500 text-white font-extrabold text-xs sm:text-sm shadow-sm transition whitespace-nowrap"
               >
                 <Download className="w-4 h-4 shrink-0" />
                 Export PPTX
@@ -801,7 +801,7 @@ export const TehsilReportPage: React.FC<TehsilReportPageProps> = ({
               <button
                 type="button"
                 onClick={onSharePptx}
-                className="min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-300 font-extrabold text-xs sm:text-sm transition whitespace-nowrap"
+                className="min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-emerald-900 dark:text-emerald-200 border border-emerald-300 dark:border-emerald-800 font-extrabold text-xs sm:text-sm transition whitespace-nowrap"
               >
                 <Share2 className="w-4 h-4 shrink-0" />
                 Share PPTX
@@ -810,7 +810,7 @@ export const TehsilReportPage: React.FC<TehsilReportPageProps> = ({
               <button
                 type="button"
                 onClick={onSharePdf}
-                className="min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-900 border border-slate-300 font-extrabold text-xs sm:text-sm transition whitespace-nowrap"
+                className="min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-slate-700 font-extrabold text-xs sm:text-sm transition whitespace-nowrap"
               >
                 <Share2 className="w-4 h-4 shrink-0" />
                 Share PDF
@@ -819,13 +819,13 @@ export const TehsilReportPage: React.FC<TehsilReportPageProps> = ({
           </div>
 
           {/* Live 16:9 Slide Preview Card */}
-          <div className="bg-white rounded-3xl border border-slate-200 shadow-sm p-3.5 sm:p-5">
+          <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm p-3.5 sm:p-5">
             <div className="flex items-center justify-between gap-2 mb-3">
               <div className="flex items-center gap-2 min-w-0">
-                <span className="px-2.5 py-1 rounded-xl bg-emerald-800 text-white text-xs font-extrabold shrink-0 tabular-nums">
+                <span className="px-2.5 py-1 rounded-xl bg-emerald-800 dark:bg-emerald-700 text-white text-xs font-extrabold shrink-0 tabular-nums">
                   Slide {currentSlideIndex + 1} of {totalSlidesCount}
                 </span>
-                <span className="text-xs sm:text-sm font-bold text-slate-600 truncate">
+                <span className="text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300 truncate">
                   {slideLabel}
                 </span>
               </div>
@@ -834,7 +834,7 @@ export const TehsilReportPage: React.FC<TehsilReportPageProps> = ({
                   type="button"
                   disabled={currentSlideIndex === 0}
                   onClick={() => setCurrentSlideIndex((i) => Math.max(0, i - 1))}
-                  className="min-w-[44px] min-h-[44px] sm:min-w-[38px] sm:min-h-[38px] flex items-center justify-center rounded-xl bg-slate-100 hover:bg-emerald-100 hover:text-emerald-800 disabled:opacity-40 disabled:cursor-not-allowed text-slate-700 transition"
+                  className="min-w-[44px] min-h-[44px] sm:min-w-[38px] sm:min-h-[38px] flex items-center justify-center rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 hover:text-emerald-800 dark:hover:text-emerald-300 disabled:opacity-40 disabled:cursor-not-allowed text-slate-700 dark:text-slate-200 transition"
                   aria-label="Previous Slide"
                 >
                   <ChevronLeft className="w-5 h-5" />
@@ -847,7 +847,7 @@ export const TehsilReportPage: React.FC<TehsilReportPageProps> = ({
                       Math.min(totalSlidesCount - 1, i + 1)
                     )
                   }
-                  className="min-w-[44px] min-h-[44px] sm:min-w-[38px] sm:min-h-[38px] flex items-center justify-center rounded-xl bg-slate-100 hover:bg-emerald-100 hover:text-emerald-800 disabled:opacity-40 disabled:cursor-not-allowed text-slate-700 transition"
+                  className="min-w-[44px] min-h-[44px] sm:min-w-[38px] sm:min-h-[38px] flex items-center justify-center rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 hover:text-emerald-800 dark:hover:text-emerald-300 disabled:opacity-40 disabled:cursor-not-allowed text-slate-700 dark:text-slate-200 transition"
                   aria-label="Next Slide"
                 >
                   <ChevronRight className="w-5 h-5" />
@@ -873,7 +873,7 @@ export const TehsilReportPage: React.FC<TehsilReportPageProps> = ({
                   }
                 }
               }}
-              className="relative w-full aspect-video rounded-2xl overflow-hidden bg-white shadow-inner ring-1 ring-slate-200 touch-pan-y"
+              className="relative w-full aspect-video rounded-2xl overflow-hidden bg-white shadow-inner ring-1 ring-slate-200 dark:ring-slate-700 touch-pan-y"
             >
               <div
                 className="slide-canvas-root bg-white overflow-hidden"
@@ -891,10 +891,10 @@ export const TehsilReportPage: React.FC<TehsilReportPageProps> = ({
             {/* Clickable Slide Strip */}
             <div className="mt-4">
               <div className="flex items-center justify-between mb-2">
-                <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+                <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   Presentation Slides ({totalSlidesCount})
                 </span>
-                <span className="text-[11px] text-slate-400">
+                <span className="text-[11px] text-slate-400 dark:text-slate-500">
                   Tap or swipe to preview
                 </span>
               </div>
@@ -917,20 +917,24 @@ export const TehsilReportPage: React.FC<TehsilReportPageProps> = ({
                       onClick={() => setCurrentSlideIndex(idx)}
                       className={`shrink-0 min-h-[52px] w-36 rounded-xl p-2.5 text-left border-2 transition-all ${
                         isActive
-                          ? 'border-emerald-700 bg-emerald-50 shadow-sm'
-                          : 'border-slate-200 bg-white hover:border-emerald-300'
+                          ? 'border-emerald-700 dark:border-emerald-500 bg-emerald-50 dark:bg-emerald-950/60 shadow-sm'
+                          : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 hover:border-emerald-300 dark:hover:border-emerald-700'
                       }`}
                     >
                       <span
                         className={`text-[11px] font-extrabold tabular-nums ${
-                          isActive ? 'text-emerald-800' : 'text-slate-700'
+                          isActive
+                            ? 'text-emerald-800 dark:text-emerald-300'
+                            : 'text-slate-700 dark:text-slate-200'
                         }`}
                       >
                         Slide {idx + 1}
                       </span>
                       <p
                         className={`text-[11px] font-semibold mt-0.5 truncate tabular-nums ${
-                          isActive ? 'text-emerald-700' : 'text-slate-500'
+                          isActive
+                            ? 'text-emerald-700 dark:text-emerald-400'
+                            : 'text-slate-500 dark:text-slate-400'
                         }`}
                       >
                         {sub}
@@ -943,23 +947,23 @@ export const TehsilReportPage: React.FC<TehsilReportPageProps> = ({
           </div>
 
           {/* Native Responsive Tehsil-Wise & District Jhang Total Ledger */}
-          <div className="bg-white rounded-3xl border border-slate-200 shadow-sm p-4 sm:p-5">
+          <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm p-4 sm:p-5">
             <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
               <div>
-                <h3 className="text-sm sm:text-base font-extrabold text-slate-900">
+                <h3 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-slate-100">
                   Tehsil-Wise &amp; District Jhang Total Summary
                 </h3>
-                <p className="text-xs text-slate-500 tabular-nums">
+                <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
                   {dotDate} · {totalPhotosCount} uploaded pictures counted across
                   4 Tehsils
                 </p>
               </div>
             </div>
 
-            <div className="overflow-x-auto rounded-2xl border border-slate-200">
+            <div className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800">
               <table className="w-full min-w-[540px] border-collapse text-xs sm:text-sm">
                 <thead>
-                  <tr className="bg-slate-50 border-b border-slate-200 text-slate-600">
+                  <tr className="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300">
                     <th className="py-3 px-3 text-left font-bold">Tehsil</th>
                     <th className="py-3 px-3 text-right font-bold">
                       {state.prevYearLabel}
@@ -967,35 +971,35 @@ export const TehsilReportPage: React.FC<TehsilReportPageProps> = ({
                     <th className="py-3 px-3 text-right font-bold">
                       {state.currYearLabel}
                     </th>
-                    <th className="py-3 px-3 text-right font-bold text-emerald-800">
+                    <th className="py-3 px-3 text-right font-bold text-emerald-800 dark:text-emerald-400">
                       Today ({dotDate})
                     </th>
-                    <th className="py-3 px-3 text-right font-extrabold text-slate-900">
+                    <th className="py-3 px-3 text-right font-extrabold text-slate-900 dark:text-slate-100">
                       Tehsil Total
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
                   {summary.rows.map((row) => (
-                    <tr key={row.id} className="hover:bg-slate-50/80">
-                      <td className="py-3 px-3 font-extrabold text-slate-900">
+                    <tr key={row.id} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40">
+                      <td className="py-3 px-3 font-extrabold text-slate-900 dark:text-slate-100">
                         Tehsil {row.name}
                       </td>
-                      <td className="py-3 px-3 text-right font-semibold text-slate-700 tabular-nums">
+                      <td className="py-3 px-3 text-right font-semibold text-slate-700 dark:text-slate-300 tabular-nums">
                         {row.prevYearVal.toLocaleString()}
                       </td>
-                      <td className="py-3 px-3 text-right font-semibold text-slate-700 tabular-nums">
+                      <td className="py-3 px-3 text-right font-semibold text-slate-700 dark:text-slate-300 tabular-nums">
                         {row.currYearVal.toLocaleString()}
                       </td>
-                      <td className="py-3 px-3 text-right font-extrabold text-emerald-700 bg-emerald-50/50 tabular-nums">
+                      <td className="py-3 px-3 text-right font-extrabold text-emerald-700 dark:text-emerald-400 bg-emerald-50/50 dark:bg-emerald-950/40 tabular-nums">
                         {row.effectiveTodayVal.toLocaleString()}
                       </td>
-                      <td className="py-3 px-3 text-right font-black text-slate-900 bg-amber-50/50 tabular-nums">
+                      <td className="py-3 px-3 text-right font-black text-slate-900 dark:text-amber-200 bg-amber-50/50 dark:bg-amber-950/30 tabular-nums">
                         {row.total.toLocaleString()}
                       </td>
                     </tr>
                   ))}
-                  <tr className="bg-emerald-900 text-white font-black">
+                  <tr className="bg-emerald-900 dark:bg-emerald-950 text-white font-black">
                     <td className="py-3.5 px-3">District Jhang Total</td>
                     <td className="py-3.5 px-3 text-right tabular-nums">
                       {summary.districtPrevYear.toLocaleString()}
@@ -1003,7 +1007,7 @@ export const TehsilReportPage: React.FC<TehsilReportPageProps> = ({
                     <td className="py-3.5 px-3 text-right tabular-nums">
                       {summary.districtCurrYear.toLocaleString()}
                     </td>
-                    <td className="py-3.5 px-3 text-right bg-emerald-800 tabular-nums">
+                    <td className="py-3.5 px-3 text-right bg-emerald-800 dark:bg-emerald-900 tabular-nums">
                       {summary.districtToday.toLocaleString()}
                     </td>
                     <td className="py-3.5 px-3 text-right bg-amber-300 text-slate-950 tabular-nums">
@@ -1018,12 +1022,12 @@ export const TehsilReportPage: React.FC<TehsilReportPageProps> = ({
       </main>
 
       {/* Sticky Mobile Bottom Action Bar */}
-      <div className="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-xl border-t border-slate-200 shadow-[0_-6px_24px_rgba(15,23,42,0.08)] px-2.5 pt-2 pb-safe">
+      <div className="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border-t border-slate-200 dark:border-slate-800 shadow-[0_-6px_24px_rgba(15,23,42,0.08)] dark:shadow-[0_-6px_24px_rgba(0,0,0,0.4)] px-2.5 pt-2 pb-safe">
         <div className="grid grid-cols-4 gap-1.5 max-w-xl mx-auto">
           <button
             type="button"
             onClick={onExportPptx}
-            className="min-h-[48px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-xl bg-emerald-700 text-white font-extrabold text-[10px] shadow-sm active:scale-95 transition whitespace-nowrap"
+            className="min-h-[48px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-extrabold text-[10px] shadow-sm active:scale-95 transition whitespace-nowrap"
           >
             <Download className="w-4 h-4 shrink-0" />
             <span>Export PPTX</span>
@@ -1032,7 +1036,7 @@ export const TehsilReportPage: React.FC<TehsilReportPageProps> = ({
           <button
             type="button"
             onClick={onExportPdf}
-            className="min-h-[48px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-xl bg-amber-600 text-white font-extrabold text-[10px] shadow-sm active:scale-95 transition whitespace-nowrap"
+            className="min-h-[48px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-extrabold text-[10px] shadow-sm active:scale-95 transition whitespace-nowrap"
           >
             <FileDown className="w-4 h-4 shrink-0" />
             <span>Export PDF</span>
@@ -1041,18 +1045,18 @@ export const TehsilReportPage: React.FC<TehsilReportPageProps> = ({
           <button
             type="button"
             onClick={onSharePptx}
-            className="min-h-[48px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-xl bg-emerald-50 text-emerald-900 border border-emerald-300 font-extrabold text-[10px] active:scale-95 transition whitespace-nowrap"
+            className="min-h-[48px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-900 dark:text-emerald-200 border border-emerald-300 dark:border-emerald-800 font-extrabold text-[10px] active:scale-95 transition whitespace-nowrap"
           >
-            <Share2 className="w-4 h-4 text-emerald-700 shrink-0" />
+            <Share2 className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0" />
             <span>Share PPTX</span>
           </button>
 
           <button
             type="button"
             onClick={onSharePdf}
-            className="min-h-[48px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-xl bg-slate-100 text-slate-900 border border-slate-300 font-extrabold text-[10px] active:scale-95 transition whitespace-nowrap"
+            className="min-h-[48px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-slate-700 font-extrabold text-[10px] active:scale-95 transition whitespace-nowrap"
           >
-            <Share2 className="w-4 h-4 text-slate-700 shrink-0" />
+            <Share2 className="w-4 h-4 text-slate-700 dark:text-slate-300 shrink-0" />
             <span>Share PDF</span>
           </button>
         </div>
@@ -1061,29 +1065,29 @@ export const TehsilReportPage: React.FC<TehsilReportPageProps> = ({
       {/* Rollover Confirmation Modal */}
       {rolloverConfirmOpen && (
         <div
-          className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-slate-950/60 dark:bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
           onClick={() => setRolloverConfirmOpen(false)}
         >
           <div
-            className="bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-slate-200"
+            className="bg-white dark:bg-slate-900 rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-slate-200 dark:border-slate-800"
             onClick={(e) => e.stopPropagation()}
           >
-            <h3 className="text-lg font-extrabold text-slate-900">
+            <h3 className="text-lg font-extrabold text-slate-900 dark:text-slate-100">
               Roll Over Tehsil-Wise Counts?
             </h3>
-            <p className="text-xs sm:text-sm text-slate-600 mt-1.5 leading-relaxed">
+            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1.5 leading-relaxed">
               This adds today&apos;s count (+{summary.districtToday.toLocaleString()}{' '}
               across all 4 Tehsils) into Current Year Prior, clears today&apos;s
-              Tehsil pictures, resets Today to <span className="font-bold">0</span>,
+              Tehsil pictures, resets Today to <span className="font-bold text-slate-800 dark:text-slate-200">0</span>,
               and advances the date to the next day.
             </p>
-            <div className="mt-4 rounded-2xl bg-emerald-50 border border-emerald-200 p-3.5 text-xs space-y-1.5">
+            <div className="mt-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/80 p-3.5 text-xs space-y-1.5">
               {summary.rows.map((r) => (
                 <div key={r.id} className="flex justify-between">
-                  <span className="text-slate-700 font-semibold">
+                  <span className="text-slate-700 dark:text-slate-300 font-semibold">
                     Tehsil {r.name}:
                   </span>
-                  <span className="font-extrabold text-emerald-800 tabular-nums">
+                  <span className="font-extrabold text-emerald-800 dark:text-emerald-300 tabular-nums">
                     {r.currYearVal.toLocaleString()} +{' '}
                     {r.effectiveTodayVal.toLocaleString()} →{' '}
                     {(r.currYearVal + r.effectiveTodayVal).toLocaleString()}
@@ -1095,7 +1099,7 @@ export const TehsilReportPage: React.FC<TehsilReportPageProps> = ({
               <button
                 type="button"
                 onClick={() => setRolloverConfirmOpen(false)}
-                className="flex-1 min-h-[44px] py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition"
+                className="flex-1 min-h-[44px] py-2.5 px-4 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-sm transition"
               >
                 Cancel
               </button>
@@ -1105,7 +1109,7 @@ export const TehsilReportPage: React.FC<TehsilReportPageProps> = ({
                   onRollOverDay();
                   setRolloverConfirmOpen(false);
                 }}
-                className="flex-1 min-h-[44px] py-2.5 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-extrabold text-sm transition"
+                className="flex-1 min-h-[44px] py-2.5 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-600 dark:bg-emerald-600 dark:hover:bg-emerald-500 text-white font-extrabold text-sm transition"
               >
                 Confirm Roll Over
               </button>

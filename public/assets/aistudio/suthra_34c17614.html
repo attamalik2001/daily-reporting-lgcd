@@ -6,6 +6,39 @@
     <title>Daily Cleanliness Portal — LG&amp;CD District Jhang (368 Villages)</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = { darkMode: 'class' };
+    </script>
+    <script>
+        (function () {
+            var THEME_KEY = 'lgcd_jhang_theme_v1';
+            function applyTheme(theme) {
+                var isDark = theme === 'dark';
+                document.documentElement.classList.toggle('dark', isDark);
+                document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
+            }
+            try {
+                var stored = localStorage.getItem(THEME_KEY);
+                if (stored === 'dark' || stored === 'light') {
+                    applyTheme(stored);
+                } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                    applyTheme('dark');
+                } else {
+                    applyTheme('light');
+                }
+            } catch (e) {}
+            window.addEventListener('message', function (event) {
+                if (event.data && event.data.type === 'lgcd-theme-change') {
+                    applyTheme(event.data.theme);
+                }
+            });
+            window.addEventListener('storage', function (event) {
+                if (event.key === THEME_KEY && (event.newValue === 'dark' || event.newValue === 'light')) {
+                    applyTheme(event.newValue);
+                }
+            });
+        })();
+    </script>
     <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono (matching LG&CD District Jhang) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -13,11 +46,21 @@
     <!-- SheetJS for Excel/CSV Parsing -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <style>
+        html {
+            color-scheme: light;
+        }
+        html.dark {
+            color-scheme: dark;
+        }
         body {
             font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
             background-color: #f8fafc;
             color: #0f172a;
             -webkit-tap-highlight-color: transparent;
+        }
+        html.dark body {
+            background-color: #020617;
+            color: #f1f5f9;
         }
         .tabular-nums {
             font-variant-numeric: tabular-nums;
@@ -42,6 +85,15 @@
         .custom-scroll::-webkit-scrollbar-thumb:hover {
             background: rgba(4, 120, 87, 0.6);
         }
+        html.dark .custom-scroll::-webkit-scrollbar-track {
+            background: rgba(148, 163, 184, 0.08);
+        }
+        html.dark .custom-scroll::-webkit-scrollbar-thumb {
+            background: rgba(16, 185, 129, 0.4);
+        }
+        html.dark .custom-scroll::-webkit-scrollbar-thumb:hover {
+            background: rgba(16, 185, 129, 0.65);
+        }
         .bracket-card {
             transition: transform 0.15s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.15s ease, background-color 0.15s ease;
         }
@@ -53,39 +105,44 @@
             background-color: #ecfdf5;
             box-shadow: 0 0 0 2px rgba(4, 120, 87, 0.18);
         }
+        html.dark .bracket-card.active-bracket {
+            border-color: #10b981;
+            background-color: rgba(6, 78, 59, 0.35);
+            box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.25);
+        }
     </style>
 </head>
-<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900 antialiased selection:bg-emerald-200 selection:text-emerald-950">
+<body class="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 antialiased selection:bg-emerald-200 selection:text-emerald-950 dark:selection:bg-emerald-800 dark:selection:text-emerald-50 transition-colors">
 
     <!-- Clean Workspace Header & Navigation -->
-    <header class="bg-white border-b border-slate-200">
+    <header class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 transition-colors">
         <div class="max-w-[1680px] mx-auto px-3.5 sm:px-6 py-3.5">
             <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
                 <div class="flex items-center gap-3 min-w-0">
-                    <span class="w-10 h-10 rounded-2xl bg-[#064e3b] text-amber-300 flex items-center justify-center shrink-0 shadow-sm">
+                    <span class="w-10 h-10 rounded-2xl bg-[#064e3b] dark:bg-emerald-900 text-amber-300 flex items-center justify-center shrink-0 shadow-sm">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
                         </svg>
                     </span>
                     <div class="min-w-0">
-                        <h1 class="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight truncate">
+                        <h1 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-slate-100 tracking-tight truncate">
                             Daily Cleanliness Portal — District Jhang
                         </h1>
-                        <p class="text-xs text-slate-500 mt-0.5 truncate">
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">
                             Master Union Council &amp; Village Directory (368 Villages) · Automated Excel Comparison
                         </p>
                     </div>
                 </div>
 
                 <!-- Segmented Navigation Tabs -->
-                <div role="tablist" aria-label="Cleanliness Portal Views" class="inline-flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200 self-start lg:self-auto overflow-x-auto max-w-full">
-                    <button id="tabBtn1" type="button" role="tab" aria-selected="true" onclick="switchTab(1)" class="min-h-[40px] flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0 bg-[#064e3b] text-white shadow-sm">
+                <div role="tablist" aria-label="Cleanliness Portal Views" class="inline-flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700 self-start lg:self-auto overflow-x-auto max-w-full">
+                    <button id="tabBtn1" type="button" role="tab" aria-selected="true" onclick="switchTab(1)" class="min-h-[40px] flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0 bg-[#064e3b] dark:bg-emerald-700 text-white shadow-sm">
                         <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 10h16M4 14h16M4 18h16"/>
                         </svg>
                         <span>1. Master UC &amp; Village List (368)</span>
                     </button>
-                    <button id="tabBtn2" type="button" role="tab" aria-selected="false" onclick="switchTab(2)" class="min-h-[40px] flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0 text-slate-700 hover:text-slate-900 hover:bg-white/60">
+                    <button id="tabBtn2" type="button" role="tab" aria-selected="false" onclick="switchTab(2)" class="min-h-[40px] flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white/60 dark:hover:bg-slate-700/60">
                         <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
                         </svg>
@@ -105,11 +162,11 @@
         <section id="tabContent1" class="space-y-5">
             <!-- Master KPI Summary Cards -->
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200 flex items-center justify-between gap-3">
+                <div class="bg-white dark:bg-slate-900 rounded-3xl p-5 shadow-sm border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
                     <div class="min-w-0">
-                        <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Total Master UCs</p>
-                        <p class="text-2xl sm:text-3xl font-black text-emerald-700 mt-1 tabular-nums" id="masterTotalUCs">44</p>
-                        <p class="text-xs text-slate-500 mt-1">Union Councils in Jhang</p>
+                        <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Master UCs</p>
+                        <p class="text-2xl sm:text-3xl font-black text-emerald-700 dark:text-emerald-400 mt-1 tabular-nums" id="masterTotalUCs">44</p>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Union Councils in Jhang</p>
                     </div>
                     <div class="w-11 h-11 rounded-2xl bg-emerald-700 text-white flex items-center justify-center shrink-0">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -118,11 +175,11 @@
                     </div>
                 </div>
 
-                <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200 flex items-center justify-between gap-3">
+                <div class="bg-white dark:bg-slate-900 rounded-3xl p-5 shadow-sm border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
                     <div class="min-w-0">
-                        <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Total Villages</p>
-                        <p class="text-2xl sm:text-3xl font-black text-slate-900 mt-1 tabular-nums" id="masterTotalVillages">368</p>
-                        <p class="text-xs text-slate-500 mt-1">Updated Master Village List</p>
+                        <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Villages</p>
+                        <p class="text-2xl sm:text-3xl font-black text-slate-900 dark:text-slate-100 mt-1 tabular-nums" id="masterTotalVillages">368</p>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Updated Master Village List</p>
                     </div>
                     <div class="w-11 h-11 rounded-2xl bg-emerald-800 text-white flex items-center justify-center shrink-0">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -131,24 +188,24 @@
                     </div>
                 </div>
 
-                <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200 flex items-center justify-between gap-3">
+                <div class="bg-white dark:bg-slate-900 rounded-3xl p-5 shadow-sm border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
                     <div class="min-w-0">
-                        <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Total Population</p>
-                        <p class="text-2xl sm:text-3xl font-black text-slate-900 mt-1 tabular-nums" id="masterTotalPop">971,191</p>
-                        <p class="text-xs text-slate-500 mt-1">Across all 368 villages</p>
+                        <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Population</p>
+                        <p class="text-2xl sm:text-3xl font-black text-slate-900 dark:text-slate-100 mt-1 tabular-nums" id="masterTotalPop">971,191</p>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Across all 368 villages</p>
                     </div>
-                    <div class="w-11 h-11 rounded-2xl bg-slate-900 text-amber-300 flex items-center justify-center shrink-0">
+                    <div class="w-11 h-11 rounded-2xl bg-slate-900 dark:bg-slate-800 text-amber-300 flex items-center justify-center shrink-0">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
                         </svg>
                     </div>
                 </div>
 
-                <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200 flex items-center justify-between gap-3">
+                <div class="bg-white dark:bg-slate-900 rounded-3xl p-5 shadow-sm border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
                     <div class="min-w-0">
-                        <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Total Households</p>
-                        <p class="text-2xl sm:text-3xl font-black text-amber-700 mt-1 tabular-nums" id="masterTotalHH">92,016</p>
-                        <p class="text-xs text-slate-500 mt-1">Total residential units</p>
+                        <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Households</p>
+                        <p class="text-2xl sm:text-3xl font-black text-amber-700 dark:text-amber-400 mt-1 tabular-nums" id="masterTotalHH">92,016</p>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Total residential units</p>
                     </div>
                     <div class="w-11 h-11 rounded-2xl bg-amber-600 text-white flex items-center justify-center shrink-0">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -159,26 +216,26 @@
             </div>
 
             <!-- Search & Filter Bar -->
-            <div class="bg-white p-4 sm:p-5 rounded-3xl shadow-sm border border-slate-200 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
+            <div class="bg-white dark:bg-slate-900 p-4 sm:p-5 rounded-3xl shadow-sm border border-slate-200 dark:border-slate-800 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
                 <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-1 min-w-0">
                     <!-- Search Input -->
                     <div class="relative flex-1 min-w-0">
-                        <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <svg class="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
                         </svg>
-                        <input type="text" id="masterSearchInput" oninput="filterMasterTable()" placeholder="Search by Village Name, UC, or Sr#..." class="w-full min-h-[44px] sm:min-h-[40px] pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm sm:text-xs font-semibold text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:bg-white transition">
+                        <input type="text" id="masterSearchInput" oninput="filterMasterTable()" placeholder="Search by Village Name, UC, or Sr#..." class="w-full min-h-[44px] sm:min-h-[40px] pl-10 pr-4 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm sm:text-xs font-semibold text-slate-800 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:bg-white dark:focus:bg-slate-900 transition">
                     </div>
 
                     <!-- UC Dropdown Filter -->
                     <div class="sm:w-64 shrink-0">
-                        <select id="masterUCFilter" onchange="filterMasterTable()" aria-label="Filter by Union Council" class="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm sm:text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:bg-white transition">
+                        <select id="masterUCFilter" onchange="filterMasterTable()" aria-label="Filter by Union Council" class="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm sm:text-xs font-bold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:bg-white dark:focus:bg-slate-900 transition">
                             <option value="ALL">All Union Councils (44 UCs)</option>
                         </select>
                     </div>
 
                     <!-- Population Filter -->
                     <div class="sm:w-56 shrink-0">
-                        <select id="masterPopFilter" onchange="filterMasterTable()" aria-label="Filter by Population Size" class="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm sm:text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:bg-white transition">
+                        <select id="masterPopFilter" onchange="filterMasterTable()" aria-label="Filter by Population Size" class="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm sm:text-xs font-bold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:bg-white dark:focus:bg-slate-900 transition">
                             <option value="ALL">All Population Sizes</option>
                             <option value="GT3000">Population &gt; 3,000</option>
                             <option value="2000_3000">Population 2,000 – 3,000</option>
@@ -188,8 +245,8 @@
                     </div>
                 </div>
 
-                <div class="flex items-center justify-between lg:justify-end gap-3 border-t lg:border-t-0 pt-3 lg:pt-0 border-slate-100 shrink-0">
-                    <span id="masterShowingCount" class="text-xs font-semibold text-slate-500 tabular-nums whitespace-nowrap">Showing 368 of 368 villages</span>
+                <div class="flex items-center justify-between lg:justify-end gap-3 border-t lg:border-t-0 pt-3 lg:pt-0 border-slate-100 dark:border-slate-800 shrink-0">
+                    <span id="masterShowingCount" class="text-xs font-semibold text-slate-500 dark:text-slate-400 tabular-nums whitespace-nowrap">Showing 368 of 368 villages</span>
                     <button type="button" onclick="switchTab(2)" class="min-h-[40px] inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-extrabold transition shadow-sm whitespace-nowrap shrink-0">
                         <span>Go to Excel Upload</span>
                         <span aria-hidden="true">&rarr;</span>
@@ -198,16 +255,16 @@
             </div>
 
             <!-- Master Table -->
-            <div class="bg-white rounded-3xl shadow-sm border border-slate-200 p-4 sm:p-5">
+            <div class="bg-white dark:bg-slate-900 rounded-3xl shadow-sm border border-slate-200 dark:border-slate-800 p-4 sm:p-5">
                 <div class="flex items-center justify-between gap-2 mb-3">
                     <div>
-                        <h2 class="text-sm sm:text-base font-extrabold text-slate-900">Master Union Council &amp; Village Ledger</h2>
-                        <p class="text-xs text-slate-500">Official 44 Union Councils and 368 villages of District Jhang</p>
+                        <h2 class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-slate-100">Master Union Council &amp; Village Ledger</h2>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Official 44 Union Councils and 368 villages of District Jhang</p>
                     </div>
                 </div>
-                <div class="overflow-x-auto max-h-[600px] custom-scroll rounded-2xl border border-slate-200">
+                <div class="overflow-x-auto max-h-[600px] custom-scroll rounded-2xl border border-slate-200 dark:border-slate-800">
                     <table class="w-full min-w-[700px] text-left border-collapse text-xs sm:text-sm">
-                        <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 sticky top-0 z-10">
+                        <thead class="bg-slate-50 dark:bg-slate-800/90 border-b border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 sticky top-0 z-10">
                             <tr>
                                 <th class="py-3 px-3.5 font-bold w-16">Sr#</th>
                                 <th class="py-3 px-3.5 font-bold">District</th>
@@ -218,7 +275,7 @@
                                 <th class="py-3 px-3.5 font-bold text-right">Pop. Category</th>
                             </tr>
                         </thead>
-                        <tbody id="masterTableBody" class="divide-y divide-slate-100">
+                        <tbody id="masterTableBody" class="divide-y divide-slate-100 dark:divide-slate-800">
                             <!-- Populated by JS -->
                         </tbody>
                     </table>
@@ -233,43 +290,43 @@
         <section id="tabContent2" class="space-y-5 hidden">
 
             <!-- File Upload & Sample Test Box -->
-            <div class="bg-white rounded-3xl shadow-sm border border-slate-200 p-4 sm:p-6">
+            <div class="bg-white dark:bg-slate-900 rounded-3xl shadow-sm border border-slate-200 dark:border-slate-800 p-4 sm:p-6">
                 <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 items-stretch">
                     <!-- Left 2 Cols: Drag & Drop Upload -->
-                    <div id="dropZone" class="lg:col-span-2 border-2 border-dashed border-emerald-300 hover:border-emerald-500 bg-emerald-50/70 hover:bg-emerald-50 transition rounded-2xl p-6 text-center cursor-pointer flex flex-col items-center justify-center" onclick="document.getElementById('excelFileInput').click()">
+                    <div id="dropZone" class="lg:col-span-2 border-2 border-dashed border-emerald-300 dark:border-emerald-700/70 hover:border-emerald-500 dark:hover:border-emerald-500 bg-emerald-50/70 dark:bg-emerald-950/30 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 transition rounded-2xl p-6 text-center cursor-pointer flex flex-col items-center justify-center" onclick="document.getElementById('excelFileInput').click()">
                         <input type="file" id="excelFileInput" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleFileSelect(event)">
-                        <div class="w-12 h-12 rounded-2xl bg-white shadow-sm border border-emerald-200 text-emerald-700 flex items-center justify-center mb-3">
+                        <div class="w-12 h-12 rounded-2xl bg-white dark:bg-slate-900 shadow-sm border border-emerald-200 dark:border-emerald-800/70 text-emerald-700 dark:text-emerald-400 flex items-center justify-center mb-3">
                             <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
                             </svg>
                         </div>
-                        <h3 class="text-sm sm:text-base font-extrabold text-slate-900">Upload MS Excel / CSV File (.xlsx, .xls, .csv)</h3>
-                        <p class="text-xs text-slate-500 mt-1 max-w-xl">Automatically matches uploaded UCs &amp; Villages with the Master List (all 368 villages) and retrieves their official population.</p>
+                        <h3 class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-slate-100">Upload MS Excel / CSV File (.xlsx, .xls, .csv)</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-xl">Automatically matches uploaded UCs &amp; Villages with the Master List (all 368 villages) and retrieves their official population.</p>
                         <div class="mt-4 inline-flex items-center gap-2 bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-extrabold px-4 py-2.5 rounded-xl shadow-sm transition whitespace-nowrap">
                             <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
                             </svg>
                             <span>Browse Excel / CSV File</span>
                         </div>
-                        <p id="uploadedFileNameBadge" class="mt-3 text-xs font-extrabold text-emerald-800 hidden"></p>
+                        <p id="uploadedFileNameBadge" class="mt-3 text-xs font-extrabold text-emerald-800 dark:text-emerald-300 hidden"></p>
                     </div>
 
                     <!-- Right Col: Quick Demo / Column Mapper -->
-                    <div class="bg-slate-50/70 rounded-2xl p-5 border border-slate-200 flex flex-col justify-between gap-4">
+                    <div class="bg-slate-50/70 dark:bg-slate-800/60 rounded-2xl p-5 border border-slate-200 dark:border-slate-700 flex flex-col justify-between gap-4">
                         <div>
-                            <p class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-800">Instant Demo</p>
-                            <h4 class="text-sm font-extrabold text-slate-900 mt-1">Need a sample file to test?</h4>
-                            <p class="text-xs text-slate-500 mt-1 leading-relaxed">Run the comparison engine with a sample subset or the complete 368-village master list.</p>
+                            <p class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-800 dark:text-emerald-400">Instant Demo</p>
+                            <h4 class="text-sm font-extrabold text-slate-900 dark:text-slate-100 mt-1">Need a sample file to test?</h4>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">Run the comparison engine with a sample subset or the complete 368-village master list.</p>
                         </div>
                         <div class="flex flex-col sm:flex-row lg:flex-col gap-2">
-                            <button type="button" onclick="loadSampleTest('SUBSET')" class="w-full min-h-[44px] sm:min-h-[40px] py-2 px-3.5 bg-white hover:bg-slate-100 text-slate-800 border border-slate-200 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-2 shadow-sm whitespace-nowrap">
-                                <svg class="w-4 h-4 text-emerald-700 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <button type="button" onclick="loadSampleTest('SUBSET')" class="w-full min-h-[44px] sm:min-h-[40px] py-2 px-3.5 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-2 shadow-sm whitespace-nowrap">
+                                <svg class="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
                                 </svg>
                                 <span>Test Sample Upload (120 Villages)</span>
                             </button>
-                            <button type="button" onclick="loadSampleTest('FULL')" class="w-full min-h-[44px] sm:min-h-[40px] py-2 px-3.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-2 whitespace-nowrap">
-                                <svg class="w-4 h-4 text-emerald-700 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <button type="button" onclick="loadSampleTest('FULL')" class="w-full min-h-[44px] sm:min-h-[40px] py-2 px-3.5 bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-emerald-900 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800/70 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-2 whitespace-nowrap">
+                                <svg class="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
                                 </svg>
                                 <span>Test Full Master File (368 Villages)</span>
@@ -279,28 +336,28 @@
                 </div>
 
                 <!-- Column Mapping Bar (Appears once an Excel file is loaded) -->
-                <div id="columnMapperBar" class="mt-5 pt-4 border-t border-slate-100 hidden">
-                    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-slate-50/70 p-3.5 rounded-2xl border border-slate-200">
-                        <span class="text-xs font-extrabold text-slate-700">Detected Columns (Adjust if your file uses different headers)</span>
+                <div id="columnMapperBar" class="mt-5 pt-4 border-t border-slate-100 dark:border-slate-800 hidden">
+                    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-slate-50/70 dark:bg-slate-800/60 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-700">
+                        <span class="text-xs font-extrabold text-slate-700 dark:text-slate-200">Detected Columns (Adjust if your file uses different headers)</span>
                         <div class="flex flex-wrap items-center gap-3">
                             <div class="flex items-center gap-2">
-                                <label for="sheetSelector" class="text-xs font-bold text-slate-500">Sheet</label>
-                                <select id="sheetSelector" onchange="onSheetChange()" class="min-h-[38px] px-3 py-1.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-600"></select>
+                                <label for="sheetSelector" class="text-xs font-bold text-slate-500 dark:text-slate-400">Sheet</label>
+                                <select id="sheetSelector" onchange="onSheetChange()" class="min-h-[38px] px-3 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-600"></select>
                             </div>
                             <div class="flex items-center gap-2">
-                                <label for="ucColSelector" class="text-xs font-bold text-slate-500">UC Column</label>
-                                <select id="ucColSelector" onchange="reRunComparisonFromSelectors()" class="min-h-[38px] px-3 py-1.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-600"></select>
+                                <label for="ucColSelector" class="text-xs font-bold text-slate-500 dark:text-slate-400">UC Column</label>
+                                <select id="ucColSelector" onchange="reRunComparisonFromSelectors()" class="min-h-[38px] px-3 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-600"></select>
                             </div>
                             <div class="flex items-center gap-2">
-                                <label for="villageColSelector" class="text-xs font-bold text-slate-500">Village Column</label>
-                                <select id="villageColSelector" onchange="reRunComparisonFromSelectors()" class="min-h-[38px] px-3 py-1.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-600"></select>
+                                <label for="villageColSelector" class="text-xs font-bold text-slate-500 dark:text-slate-400">Village Column</label>
+                                <select id="villageColSelector" onchange="reRunComparisonFromSelectors()" class="min-h-[38px] px-3 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-600"></select>
                             </div>
                         </div>
                     </div>
                 </div>
 
                 <!-- Error / Status Message Box -->
-                <div id="errorBox" class="mt-4 bg-rose-50 border border-rose-200 text-rose-700 px-4 py-3 rounded-2xl text-xs font-bold hidden"></div>
+                <div id="errorBox" class="mt-4 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70 text-rose-700 dark:text-rose-300 px-4 py-3 rounded-2xl text-xs font-bold hidden"></div>
             </div>
 
             <!-- COMPARISON RESULTS CONTAINER -->
@@ -308,112 +365,112 @@
 
                 <!-- 1. Top Summary KPI Cards -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                    <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200">
+                    <div class="bg-white dark:bg-slate-900 rounded-3xl p-5 shadow-sm border border-slate-200 dark:border-slate-800">
                         <div class="flex items-center justify-between gap-2">
-                            <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">UCs in Uploaded File</span>
-                            <span class="text-[11px] font-extrabold text-emerald-700">Uploaded</span>
+                            <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">UCs in Uploaded File</span>
+                            <span class="text-[11px] font-extrabold text-emerald-700 dark:text-emerald-400">Uploaded</span>
                         </div>
-                        <p class="text-2xl sm:text-3xl font-black text-emerald-700 mt-2 tabular-nums" id="kpiUploadedUCs">0</p>
-                        <p class="text-xs text-slate-500 mt-1 tabular-nums" id="kpiUploadedUCsSub">Out of 44 Master UCs</p>
+                        <p class="text-2xl sm:text-3xl font-black text-emerald-700 dark:text-emerald-400 mt-2 tabular-nums" id="kpiUploadedUCs">0</p>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 tabular-nums" id="kpiUploadedUCsSub">Out of 44 Master UCs</p>
                     </div>
 
-                    <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200">
+                    <div class="bg-white dark:bg-slate-900 rounded-3xl p-5 shadow-sm border border-slate-200 dark:border-slate-800">
                         <div class="flex items-center justify-between gap-2">
-                            <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">UCs Not in File</span>
-                            <span class="text-[11px] font-extrabold text-rose-700">Missing</span>
+                            <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">UCs Not in File</span>
+                            <span class="text-[11px] font-extrabold text-rose-700 dark:text-rose-400">Missing</span>
                         </div>
-                        <p class="text-2xl sm:text-3xl font-black text-rose-600 mt-2 tabular-nums" id="kpiMissingUCs">0</p>
-                        <p class="text-xs text-slate-500 mt-1">Master UCs absent from upload</p>
+                        <p class="text-2xl sm:text-3xl font-black text-rose-600 dark:text-rose-400 mt-2 tabular-nums" id="kpiMissingUCs">0</p>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Master UCs absent from upload</p>
                     </div>
 
-                    <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200">
+                    <div class="bg-white dark:bg-slate-900 rounded-3xl p-5 shadow-sm border border-slate-200 dark:border-slate-800">
                         <div class="flex items-center justify-between gap-2">
-                            <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Villages in File</span>
-                            <span class="text-[11px] font-extrabold text-slate-600">Total Rows</span>
+                            <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">Villages in File</span>
+                            <span class="text-[11px] font-extrabold text-slate-600 dark:text-slate-300">Total Rows</span>
                         </div>
-                        <p class="text-2xl sm:text-3xl font-black text-slate-900 mt-2 tabular-nums" id="kpiUploadedVillages">0</p>
-                        <p class="text-xs text-slate-500 mt-1 tabular-nums" id="kpiMatchedVillagesSub">0 matched with Master List</p>
+                        <p class="text-2xl sm:text-3xl font-black text-slate-900 dark:text-slate-100 mt-2 tabular-nums" id="kpiUploadedVillages">0</p>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 tabular-nums" id="kpiMatchedVillagesSub">0 matched with Master List</p>
                     </div>
 
-                    <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200">
+                    <div class="bg-white dark:bg-slate-900 rounded-3xl p-5 shadow-sm border border-slate-200 dark:border-slate-800">
                         <div class="flex items-center justify-between gap-2">
-                            <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Uploaded Villages Pop.</span>
-                            <span class="text-[11px] font-extrabold text-amber-700">Master Sum</span>
+                            <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">Uploaded Villages Pop.</span>
+                            <span class="text-[11px] font-extrabold text-amber-700 dark:text-amber-400">Master Sum</span>
                         </div>
-                        <p class="text-2xl sm:text-3xl font-black text-slate-900 mt-2 tabular-nums" id="kpiUploadedPop">0</p>
-                        <p class="text-xs text-slate-500 mt-1">Sum of official village population</p>
+                        <p class="text-2xl sm:text-3xl font-black text-slate-900 dark:text-slate-100 mt-2 tabular-nums" id="kpiUploadedPop">0</p>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Sum of official village population</p>
                     </div>
                 </div>
 
                 <!-- 2. Population Breakdown Section (Picked from Page 1 Master List) -->
-                <div class="bg-white rounded-3xl shadow-sm border border-slate-200 p-5 sm:p-6">
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-100">
+                <div class="bg-white dark:bg-slate-900 rounded-3xl shadow-sm border border-slate-200 dark:border-slate-800 p-5 sm:p-6">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-100 dark:border-slate-800">
                         <div>
-                            <h2 class="text-sm sm:text-base font-extrabold text-slate-900">Summary of Uploaded Villages by Population Bracket</h2>
-                            <p class="text-xs text-slate-500 mt-0.5">Each uploaded village is matched against the 368 master villages. Click any bracket card to filter the detail table.</p>
+                            <h2 class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-slate-100">Summary of Uploaded Villages by Population Bracket</h2>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Each uploaded village is matched against the 368 master villages. Click any bracket card to filter the detail table.</p>
                         </div>
-                        <span id="unmatchedVillageAlert" class="hidden text-xs font-extrabold text-amber-800 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-xl tabular-nums"></span>
+                        <span id="unmatchedVillageAlert" class="hidden text-xs font-extrabold text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 px-3 py-1.5 rounded-xl tabular-nums"></span>
                     </div>
 
                     <!-- 4 Population Bracket Cards -->
                     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-5">
-                        <button type="button" id="bracketCard_GT3000" onclick="filterUploadedByBracket('GT3000')" class="bracket-card text-left cursor-pointer rounded-2xl p-4 sm:p-5 border border-slate-200 bg-slate-50/70 hover:border-emerald-300">
+                        <button type="button" id="bracketCard_GT3000" onclick="filterUploadedByBracket('GT3000')" class="bracket-card text-left cursor-pointer rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/60 hover:border-emerald-300 dark:hover:border-emerald-600">
                             <div class="flex items-center justify-between gap-2">
-                                <span class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-800">Bracket 01</span>
-                                <span id="pct_GT3000" class="text-xs font-extrabold text-emerald-700 tabular-nums">0%</span>
+                                <span class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-800 dark:text-emerald-400">Bracket 01</span>
+                                <span id="pct_GT3000" class="text-xs font-extrabold text-emerald-700 dark:text-emerald-400 tabular-nums">0%</span>
                             </div>
-                            <p class="text-sm font-extrabold text-slate-800 mt-1.5">Population &gt; 3,000</p>
+                            <p class="text-sm font-extrabold text-slate-800 dark:text-slate-100 mt-1.5">Population &gt; 3,000</p>
                             <div class="flex items-baseline justify-between mt-3">
-                                <span id="count_GT3000" class="text-2xl sm:text-3xl font-black text-emerald-700 tabular-nums">0</span>
-                                <span class="text-xs text-slate-500 font-semibold">Villages</span>
+                                <span id="count_GT3000" class="text-2xl sm:text-3xl font-black text-emerald-700 dark:text-emerald-400 tabular-nums">0</span>
+                                <span class="text-xs text-slate-500 dark:text-slate-400 font-semibold">Villages</span>
                             </div>
-                            <div class="w-full bg-slate-200 h-2 rounded-full mt-3 overflow-hidden">
-                                <div id="bar_GT3000" class="bg-emerald-700 h-full rounded-full transition-all duration-300" style="width: 0%"></div>
+                            <div class="w-full bg-slate-200 dark:bg-slate-700 h-2 rounded-full mt-3 overflow-hidden">
+                                <div id="bar_GT3000" class="bg-emerald-700 dark:bg-emerald-500 h-full rounded-full transition-all duration-300" style="width: 0%"></div>
                             </div>
                         </button>
 
-                        <button type="button" id="bracketCard_2000_3000" onclick="filterUploadedByBracket('2000_3000')" class="bracket-card text-left cursor-pointer rounded-2xl p-4 sm:p-5 border border-slate-200 bg-slate-50/70 hover:border-emerald-300">
+                        <button type="button" id="bracketCard_2000_3000" onclick="filterUploadedByBracket('2000_3000')" class="bracket-card text-left cursor-pointer rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/60 hover:border-emerald-300 dark:hover:border-emerald-600">
                             <div class="flex items-center justify-between gap-2">
-                                <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-600">Bracket 02</span>
-                                <span id="pct_2000_3000" class="text-xs font-extrabold text-slate-700 tabular-nums">0%</span>
+                                <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-400">Bracket 02</span>
+                                <span id="pct_2000_3000" class="text-xs font-extrabold text-slate-700 dark:text-slate-300 tabular-nums">0%</span>
                             </div>
-                            <p class="text-sm font-extrabold text-slate-800 mt-1.5">Population 2,000 – 3,000</p>
+                            <p class="text-sm font-extrabold text-slate-800 dark:text-slate-100 mt-1.5">Population 2,000 – 3,000</p>
                             <div class="flex items-baseline justify-between mt-3">
-                                <span id="count_2000_3000" class="text-2xl sm:text-3xl font-black text-slate-900 tabular-nums">0</span>
-                                <span class="text-xs text-slate-500 font-semibold">Villages</span>
+                                <span id="count_2000_3000" class="text-2xl sm:text-3xl font-black text-slate-900 dark:text-slate-100 tabular-nums">0</span>
+                                <span class="text-xs text-slate-500 dark:text-slate-400 font-semibold">Villages</span>
                             </div>
-                            <div class="w-full bg-slate-200 h-2 rounded-full mt-3 overflow-hidden">
-                                <div id="bar_2000_3000" class="bg-emerald-600 h-full rounded-full transition-all duration-300" style="width: 0%"></div>
+                            <div class="w-full bg-slate-200 dark:bg-slate-700 h-2 rounded-full mt-3 overflow-hidden">
+                                <div id="bar_2000_3000" class="bg-emerald-600 dark:bg-emerald-400 h-full rounded-full transition-all duration-300" style="width: 0%"></div>
                             </div>
                         </button>
 
-                        <button type="button" id="bracketCard_1000_2000" onclick="filterUploadedByBracket('1000_2000')" class="bracket-card text-left cursor-pointer rounded-2xl p-4 sm:p-5 border border-slate-200 bg-slate-50/70 hover:border-emerald-300">
+                        <button type="button" id="bracketCard_1000_2000" onclick="filterUploadedByBracket('1000_2000')" class="bracket-card text-left cursor-pointer rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/60 hover:border-emerald-300 dark:hover:border-emerald-600">
                             <div class="flex items-center justify-between gap-2">
-                                <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-600">Bracket 03</span>
-                                <span id="pct_1000_2000" class="text-xs font-extrabold text-slate-700 tabular-nums">0%</span>
+                                <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-400">Bracket 03</span>
+                                <span id="pct_1000_2000" class="text-xs font-extrabold text-slate-700 dark:text-slate-300 tabular-nums">0%</span>
                             </div>
-                            <p class="text-sm font-extrabold text-slate-800 mt-1.5">Population 1,000 – 2,000</p>
+                            <p class="text-sm font-extrabold text-slate-800 dark:text-slate-100 mt-1.5">Population 1,000 – 2,000</p>
                             <div class="flex items-baseline justify-between mt-3">
-                                <span id="count_1000_2000" class="text-2xl sm:text-3xl font-black text-slate-900 tabular-nums">0</span>
-                                <span class="text-xs text-slate-500 font-semibold">Villages</span>
+                                <span id="count_1000_2000" class="text-2xl sm:text-3xl font-black text-slate-900 dark:text-slate-100 tabular-nums">0</span>
+                                <span class="text-xs text-slate-500 dark:text-slate-400 font-semibold">Villages</span>
                             </div>
-                            <div class="w-full bg-slate-200 h-2 rounded-full mt-3 overflow-hidden">
-                                <div id="bar_1000_2000" class="bg-slate-700 h-full rounded-full transition-all duration-300" style="width: 0%"></div>
+                            <div class="w-full bg-slate-200 dark:bg-slate-700 h-2 rounded-full mt-3 overflow-hidden">
+                                <div id="bar_1000_2000" class="bg-slate-700 dark:bg-slate-400 h-full rounded-full transition-all duration-300" style="width: 0%"></div>
                             </div>
                         </button>
 
-                        <button type="button" id="bracketCard_LT1000" onclick="filterUploadedByBracket('LT1000')" class="bracket-card text-left cursor-pointer rounded-2xl p-4 sm:p-5 border border-slate-200 bg-slate-50/70 hover:border-emerald-300">
+                        <button type="button" id="bracketCard_LT1000" onclick="filterUploadedByBracket('LT1000')" class="bracket-card text-left cursor-pointer rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/60 hover:border-emerald-300 dark:hover:border-emerald-600">
                             <div class="flex items-center justify-between gap-2">
-                                <span class="text-[11px] font-extrabold uppercase tracking-wider text-amber-800">Bracket 04</span>
-                                <span id="pct_LT1000" class="text-xs font-extrabold text-amber-700 tabular-nums">0%</span>
+                                <span class="text-[11px] font-extrabold uppercase tracking-wider text-amber-800 dark:text-amber-400">Bracket 04</span>
+                                <span id="pct_LT1000" class="text-xs font-extrabold text-amber-700 dark:text-amber-400 tabular-nums">0%</span>
                             </div>
-                            <p class="text-sm font-extrabold text-slate-800 mt-1.5">Population &lt; 1,000</p>
+                            <p class="text-sm font-extrabold text-slate-800 dark:text-slate-100 mt-1.5">Population &lt; 1,000</p>
                             <div class="flex items-baseline justify-between mt-3">
-                                <span id="count_LT1000" class="text-2xl sm:text-3xl font-black text-amber-700 tabular-nums">0</span>
-                                <span class="text-xs text-slate-500 font-semibold">Villages</span>
+                                <span id="count_LT1000" class="text-2xl sm:text-3xl font-black text-amber-700 dark:text-amber-400 tabular-nums">0</span>
+                                <span class="text-xs text-slate-500 dark:text-slate-400 font-semibold">Villages</span>
                             </div>
-                            <div class="w-full bg-slate-200 h-2 rounded-full mt-3 overflow-hidden">
-                                <div id="bar_LT1000" class="bg-amber-600 h-full rounded-full transition-all duration-300" style="width: 0%"></div>
+                            <div class="w-full bg-slate-200 dark:bg-slate-700 h-2 rounded-full mt-3 overflow-hidden">
+                                <div id="bar_LT1000" class="bg-amber-600 dark:bg-amber-400 h-full rounded-full transition-all duration-300" style="width: 0%"></div>
                             </div>
                         </button>
                     </div>
@@ -422,17 +479,17 @@
                 <!-- 3. Two Side-by-Side Tables: UC-Wise Village Count & Missing UCs -->
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
                     <!-- Left: Count of Villages UC-wise (From Uploaded File) -->
-                    <div class="bg-white rounded-3xl shadow-sm border border-slate-200 p-4 sm:p-5 flex flex-col">
-                        <div class="pb-3.5 mb-3 border-b border-slate-100 flex items-center justify-between gap-2">
+                    <div class="bg-white dark:bg-slate-900 rounded-3xl shadow-sm border border-slate-200 dark:border-slate-800 p-4 sm:p-5 flex flex-col">
+                        <div class="pb-3.5 mb-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
                             <div class="min-w-0">
-                                <h3 class="text-sm sm:text-base font-extrabold text-slate-900 truncate">Count of Villages UC-Wise (Uploaded File)</h3>
-                                <p class="text-xs text-slate-500 mt-0.5">Breakdown of villages and official population per UC</p>
+                                <h3 class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-slate-100 truncate">Count of Villages UC-Wise (Uploaded File)</h3>
+                                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Breakdown of villages and official population per UC</p>
                             </div>
-                            <span id="ucWiseBadge" class="text-xs font-extrabold text-emerald-800 tabular-nums shrink-0">0 UCs</span>
+                            <span id="ucWiseBadge" class="text-xs font-extrabold text-emerald-800 dark:text-emerald-400 tabular-nums shrink-0">0 UCs</span>
                         </div>
-                        <div class="overflow-y-auto max-h-96 custom-scroll flex-1 rounded-2xl border border-slate-200">
+                        <div class="overflow-y-auto max-h-96 custom-scroll flex-1 rounded-2xl border border-slate-200 dark:border-slate-800">
                             <table class="w-full text-left border-collapse text-xs sm:text-sm">
-                                <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 sticky top-0 z-10">
+                                <thead class="bg-slate-50 dark:bg-slate-800/90 border-b border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 sticky top-0 z-10">
                                     <tr>
                                         <th class="py-3 px-3.5 font-bold w-12">#</th>
                                         <th class="py-3 px-3.5 font-bold">Union Council (UC)</th>
@@ -440,44 +497,44 @@
                                         <th class="py-3 px-3.5 font-bold text-right">Master Pop.</th>
                                     </tr>
                                 </thead>
-                                <tbody id="ucWiseTableBody" class="divide-y divide-slate-100"></tbody>
+                                <tbody id="ucWiseTableBody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
                             </table>
                         </div>
                     </div>
 
                     <!-- Right: UCs NOT in Uploaded File -->
-                    <div class="bg-white rounded-3xl shadow-sm border border-slate-200 p-4 sm:p-5 flex flex-col">
-                        <div class="pb-3.5 mb-3 border-b border-slate-100 flex items-center justify-between gap-2">
+                    <div class="bg-white dark:bg-slate-900 rounded-3xl shadow-sm border border-slate-200 dark:border-slate-800 p-4 sm:p-5 flex flex-col">
+                        <div class="pb-3.5 mb-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
                             <div class="min-w-0">
-                                <h3 class="text-sm sm:text-base font-extrabold text-slate-900 truncate">UCs Not in Uploaded File</h3>
-                                <p class="text-xs text-slate-500 mt-0.5">Master UCs from Page 1 absent in the uploaded file</p>
+                                <h3 class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-slate-100 truncate">UCs Not in Uploaded File</h3>
+                                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Master UCs from Page 1 absent in the uploaded file</p>
                             </div>
-                            <span id="missingUCsBadge" class="text-xs font-extrabold text-rose-700 tabular-nums shrink-0">0 Missing</span>
+                            <span id="missingUCsBadge" class="text-xs font-extrabold text-rose-700 dark:text-rose-400 tabular-nums shrink-0">0 Missing</span>
                         </div>
-                        <div class="overflow-y-auto max-h-96 custom-scroll flex-1 rounded-2xl border border-slate-200">
+                        <div class="overflow-y-auto max-h-96 custom-scroll flex-1 rounded-2xl border border-slate-200 dark:border-slate-800">
                             <table class="w-full text-left border-collapse text-xs sm:text-sm">
-                                <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 sticky top-0 z-10">
+                                <thead class="bg-slate-50 dark:bg-slate-800/90 border-b border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 sticky top-0 z-10">
                                     <tr>
                                         <th class="py-3 px-3.5 font-bold w-12">#</th>
                                         <th class="py-3 px-3.5 font-bold">Missing Master Union Council</th>
                                         <th class="py-3 px-3.5 font-bold text-right">Master Villages</th>
                                     </tr>
                                 </thead>
-                                <tbody id="missingUCsTableBody" class="divide-y divide-slate-100"></tbody>
+                                <tbody id="missingUCsTableBody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
                             </table>
                         </div>
                     </div>
                 </div>
 
                 <!-- 4. Detailed Village Comparison & Population Lookup Table -->
-                <div class="bg-white rounded-3xl shadow-sm border border-slate-200 p-4 sm:p-5">
-                    <div class="pb-3.5 mb-3 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-3">
+                <div class="bg-white dark:bg-slate-900 rounded-3xl shadow-sm border border-slate-200 dark:border-slate-800 p-4 sm:p-5">
+                    <div class="pb-3.5 mb-3 border-b border-slate-100 dark:border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-3">
                         <div>
-                            <h3 class="text-sm sm:text-base font-extrabold text-slate-900">Detailed Uploaded Villages &amp; Population Lookup</h3>
-                            <p class="text-xs text-slate-500 mt-0.5">Every uploaded village paired with its matched official population from the Master List</p>
+                            <h3 class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-slate-100">Detailed Uploaded Villages &amp; Population Lookup</h3>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Every uploaded village paired with its matched official population from the Master List</p>
                         </div>
                         <div class="flex flex-wrap items-center gap-2">
-                            <select id="detailBracketFilter" onchange="renderDetailedComparisonTable()" aria-label="Filter by population bracket" class="min-h-[40px] px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                            <select id="detailBracketFilter" onchange="renderDetailedComparisonTable()" aria-label="Filter by population bracket" class="min-h-[40px] px-3 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-600">
                                 <option value="ALL">Show All Uploaded Villages</option>
                                 <option value="GT3000">Population &gt; 3,000</option>
                                 <option value="2000_3000">Population 2,000 to 3,000</option>
@@ -485,12 +542,12 @@
                                 <option value="LT1000">Population &lt; 1,000</option>
                                 <option value="UNMATCHED">Unmatched Villages Only</option>
                             </select>
-                            <input type="text" id="detailSearchInput" oninput="renderDetailedComparisonTable()" placeholder="Filter uploaded villages..." class="min-h-[40px] px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:bg-white">
+                            <input type="text" id="detailSearchInput" oninput="renderDetailedComparisonTable()" placeholder="Filter uploaded villages..." class="min-h-[40px] px-3 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-semibold text-slate-800 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:bg-white dark:focus:bg-slate-900">
                         </div>
                     </div>
-                    <div class="overflow-x-auto max-h-[500px] custom-scroll rounded-2xl border border-slate-200">
+                    <div class="overflow-x-auto max-h-[500px] custom-scroll rounded-2xl border border-slate-200 dark:border-slate-800">
                         <table class="w-full min-w-[700px] text-left border-collapse text-xs sm:text-sm">
-                            <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 sticky top-0 z-10">
+                            <thead class="bg-slate-50 dark:bg-slate-800/90 border-b border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 sticky top-0 z-10">
                                 <tr>
                                     <th class="py-3 px-3.5 font-bold w-14">#</th>
                                     <th class="py-3 px-3.5 font-bold">Uploaded UC</th>
@@ -500,7 +557,7 @@
                                     <th class="py-3 px-3.5 font-bold text-right">Population Bracket</th>
                                 </tr>
                             </thead>
-                            <tbody id="detailedComparisonBody" class="divide-y divide-slate-100"></tbody>
+                            <tbody id="detailedComparisonBody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
                         </table>
                     </div>
                 </div>
@@ -511,8 +568,8 @@
     </main>
 
     <!-- Minimal Footer -->
-    <footer class="bg-white border-t border-slate-200 py-3.5 mt-6">
-        <div class="max-w-[1680px] mx-auto px-3.5 sm:px-6 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-2">
+    <footer class="bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 py-3.5 mt-6 transition-colors">
+        <div class="max-w-[1680px] mx-auto px-3.5 sm:px-6 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 dark:text-slate-400 gap-2">
             <span>LG&amp;CD District Jhang · Daily Cleanliness Monitoring Portal</span>
             <span class="tabular-nums">44 Union Councils · 368 Villages</span>
         </div>
@@ -989,13 +1046,13 @@
         // Helper for Population Bracket Info
         function getBracketInfo(pop) {
             if (pop > 3000) {
-                return { key: 'GT3000', label: '> 3,000', textClass: 'text-emerald-700 font-bold' };
+                return { key: 'GT3000', label: '> 3,000', textClass: 'text-emerald-700 dark:text-emerald-400 font-bold' };
             } else if (pop >= 2000 && pop <= 3000) {
-                return { key: '2000_3000', label: '2,000 – 3,000', textClass: 'text-slate-700 font-bold' };
+                return { key: '2000_3000', label: '2,000 – 3,000', textClass: 'text-slate-700 dark:text-slate-300 font-bold' };
             } else if (pop >= 1000 && pop < 2000) {
-                return { key: '1000_2000', label: '1,000 – 2,000', textClass: 'text-slate-600 font-semibold' };
+                return { key: '1000_2000', label: '1,000 – 2,000', textClass: 'text-slate-600 dark:text-slate-400 font-semibold' };
             } else {
-                return { key: 'LT1000', label: '< 1,000', textClass: 'text-amber-700 font-bold' };
+                return { key: 'LT1000', label: '< 1,000', textClass: 'text-amber-700 dark:text-amber-400 font-bold' };
             }
         }
 
@@ -1008,8 +1065,8 @@
             const b1 = document.getElementById('tabBtn1');
             const b2 = document.getElementById('tabBtn2');
 
-            const activeCls = "min-h-[40px] flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0 bg-[#064e3b] text-white shadow-sm";
-            const inactiveCls = "min-h-[40px] flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0 text-slate-700 hover:text-slate-900 hover:bg-white/60";
+            const activeCls = "min-h-[40px] flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0 bg-[#064e3b] dark:bg-emerald-700 text-white shadow-sm";
+            const inactiveCls = "min-h-[40px] flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white/60 dark:hover:bg-slate-700/60";
 
             if (tabNum === 1) {
                 t1.classList.remove('hidden');
@@ -1081,18 +1138,18 @@
 
             const tbody = document.getElementById('masterTableBody');
             if (filtered.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="7" class="py-10 text-center text-slate-500 text-xs sm:text-sm">No matching villages found.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="7" class="py-10 text-center text-slate-500 dark:text-slate-400 text-xs sm:text-sm">No matching villages found.</td></tr>`;
             } else {
                 tbody.innerHTML = filtered.map(row => {
                     const bInfo = getBracketInfo(row.pop);
                     return `
-                        <tr class="hover:bg-slate-50/80 transition-colors">
-                            <td class="py-3 px-3.5 font-semibold text-slate-500 tabular-nums">${row.sr}</td>
-                            <td class="py-3 px-3.5 font-semibold text-slate-600">${row.district}</td>
-                            <td class="py-3 px-3.5 text-slate-700 font-medium">${row.uc}</td>
-                            <td class="py-3 px-3.5 font-extrabold text-slate-900">${row.village}</td>
-                            <td class="py-3 px-3.5 text-right font-extrabold text-slate-900 tabular-nums">${row.pop.toLocaleString()}</td>
-                            <td class="py-3 px-3.5 text-right font-semibold text-slate-600 tabular-nums">${row.hh.toLocaleString()}</td>
+                        <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/60 transition-colors">
+                            <td class="py-3 px-3.5 font-semibold text-slate-500 dark:text-slate-400 tabular-nums">${row.sr}</td>
+                            <td class="py-3 px-3.5 font-semibold text-slate-600 dark:text-slate-300">${row.district}</td>
+                            <td class="py-3 px-3.5 text-slate-700 dark:text-slate-300 font-medium">${row.uc}</td>
+                            <td class="py-3 px-3.5 font-extrabold text-slate-900 dark:text-slate-100">${row.village}</td>
+                            <td class="py-3 px-3.5 text-right font-extrabold text-slate-900 dark:text-slate-100 tabular-nums">${row.pop.toLocaleString()}</td>
+                            <td class="py-3 px-3.5 text-right font-semibold text-slate-600 dark:text-slate-300 tabular-nums">${row.hh.toLocaleString()}</td>
                             <td class="py-3 px-3.5 text-right text-xs tabular-nums ${bInfo.textClass}">${bInfo.label}</td>
                         </tr>
                     `;
@@ -1321,7 +1378,7 @@
                             pop: null,
                             bracketKey: 'UNMATCHED',
                             bracketLabel: 'Unmatched',
-                            textClass: 'text-rose-700 font-bold'
+                            textClass: 'text-rose-700 dark:text-rose-400 font-bold'
                         });
                     }
                 }
@@ -1370,14 +1427,14 @@
             document.getElementById('ucWiseBadge').textContent = `${ucWiseEntries.length} UCs in Upload`;
 
             if (ucWiseEntries.length === 0) {
-                ucWiseBody.innerHTML = `<tr><td colspan="4" class="py-8 text-center text-slate-500 text-xs sm:text-sm">No UCs detected in uploaded file.</td></tr>`;
+                ucWiseBody.innerHTML = `<tr><td colspan="4" class="py-8 text-center text-slate-500 dark:text-slate-400 text-xs sm:text-sm">No UCs detected in uploaded file.</td></tr>`;
             } else {
                 ucWiseBody.innerHTML = ucWiseEntries.map((u, i) => `
-                    <tr class="hover:bg-slate-50/80 transition-colors">
-                        <td class="py-3 px-3.5 text-slate-500 font-semibold tabular-nums">${i + 1}</td>
-                        <td class="py-3 px-3.5 font-extrabold text-slate-900">${u.name}</td>
-                        <td class="py-3 px-3.5 text-right font-extrabold text-emerald-700 tabular-nums">${u.count.toLocaleString()}</td>
-                        <td class="py-3 px-3.5 text-right font-semibold text-slate-700 tabular-nums">${u.pop.toLocaleString()}</td>
+                    <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/60 transition-colors">
+                        <td class="py-3 px-3.5 text-slate-500 dark:text-slate-400 font-semibold tabular-nums">${i + 1}</td>
+                        <td class="py-3 px-3.5 font-extrabold text-slate-900 dark:text-slate-100">${u.name}</td>
+                        <td class="py-3 px-3.5 text-right font-extrabold text-emerald-700 dark:text-emerald-400 tabular-nums">${u.count.toLocaleString()}</td>
+                        <td class="py-3 px-3.5 text-right font-semibold text-slate-700 dark:text-slate-300 tabular-nums">${u.pop.toLocaleString()}</td>
                     </tr>
                 `).join('');
             }
@@ -1386,13 +1443,13 @@
             document.getElementById('missingUCsBadge').textContent = `${missingUCsList.length} Missing`;
 
             if (missingUCsList.length === 0) {
-                missingBody.innerHTML = `<tr><td colspan="3" class="py-8 text-center text-emerald-700 font-bold text-xs sm:text-sm">All 44 Master UCs are present in your uploaded file.</td></tr>`;
+                missingBody.innerHTML = `<tr><td colspan="3" class="py-8 text-center text-emerald-700 dark:text-emerald-400 font-bold text-xs sm:text-sm">All 44 Master UCs are present in your uploaded file.</td></tr>`;
             } else {
                 missingBody.innerHTML = missingUCsList.map((u, i) => `
-                    <tr class="hover:bg-rose-50/40 transition-colors">
-                        <td class="py-3 px-3.5 text-slate-500 font-semibold tabular-nums">${i + 1}</td>
-                        <td class="py-3 px-3.5 font-bold text-slate-900">${u.name}</td>
-                        <td class="py-3 px-3.5 text-right font-extrabold text-rose-700 tabular-nums">${u.count.toLocaleString()}</td>
+                    <tr class="hover:bg-rose-50/40 dark:hover:bg-rose-950/30 transition-colors">
+                        <td class="py-3 px-3.5 text-slate-500 dark:text-slate-400 font-semibold tabular-nums">${i + 1}</td>
+                        <td class="py-3 px-3.5 font-bold text-slate-900 dark:text-slate-100">${u.name}</td>
+                        <td class="py-3 px-3.5 text-right font-extrabold text-rose-700 dark:text-rose-400 tabular-nums">${u.count.toLocaleString()}</td>
                     </tr>
                 `).join('');
             }
@@ -1441,17 +1498,17 @@
 
             const tbody = document.getElementById('detailedComparisonBody');
             if (filtered.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-500 text-xs sm:text-sm">No uploaded villages match the current filter.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-500 dark:text-slate-400 text-xs sm:text-sm">No uploaded villages match the current filter.</td></tr>`;
                 return;
             }
 
             tbody.innerHTML = filtered.map(r => `
-                <tr class="hover:bg-slate-50/80 transition-colors">
-                    <td class="py-3 px-3.5 text-slate-500 font-semibold tabular-nums">${r.idx}</td>
-                    <td class="py-3 px-3.5 text-slate-700 font-medium">${r.uploadedUC}</td>
-                    <td class="py-3 px-3.5 font-extrabold text-slate-900">${r.uploadedVillage}</td>
-                    <td class="py-3 px-3.5 text-slate-600">${r.matchedVillage}</td>
-                    <td class="py-3 px-3.5 text-right font-extrabold text-slate-900 tabular-nums">${r.pop !== null ? r.pop.toLocaleString() : '—'}</td>
+                <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/60 transition-colors">
+                    <td class="py-3 px-3.5 text-slate-500 dark:text-slate-400 font-semibold tabular-nums">${r.idx}</td>
+                    <td class="py-3 px-3.5 text-slate-700 dark:text-slate-300 font-medium">${r.uploadedUC}</td>
+                    <td class="py-3 px-3.5 font-extrabold text-slate-900 dark:text-slate-100">${r.uploadedVillage}</td>
+                    <td class="py-3 px-3.5 text-slate-600 dark:text-slate-400">${r.matchedVillage}</td>
+                    <td class="py-3 px-3.5 text-right font-extrabold text-slate-900 dark:text-slate-100 tabular-nums">${r.pop !== null ? r.pop.toLocaleString() : '—'}</td>
                     <td class="py-3 px-3.5 text-right text-xs tabular-nums ${r.textClass}">${r.bracketLabel}</td>
                 </tr>
             `).join('');
@@ -1496,14 +1553,14 @@
                     dz.addEventListener(ev, e => {
                         e.preventDefault();
                         e.stopPropagation();
-                        dz.classList.add('border-emerald-600', 'bg-emerald-100/80');
+                        dz.classList.add('border-emerald-600', 'dark:border-emerald-400', 'bg-emerald-100/80', 'dark:bg-emerald-950/70');
                     });
                 });
                 ['dragleave', 'drop'].forEach(ev => {
                     dz.addEventListener(ev, e => {
                         e.preventDefault();
                         e.stopPropagation();
-                        dz.classList.remove('border-emerald-600', 'bg-emerald-100/80');
+                        dz.classList.remove('border-emerald-600', 'dark:border-emerald-400', 'bg-emerald-100/80', 'dark:bg-emerald-950/70');
                     });
                 });
                 dz.addEventListener('drop', e => {

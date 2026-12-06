@@ -5,6 +5,39 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Suthra Punjab – Daily Report Updater | LG&amp;CD District Jhang</title>
 <script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = { darkMode: 'class' };
+</script>
+<script>
+  (function () {
+    var THEME_KEY = 'lgcd_jhang_theme_v1';
+    function applyTheme(theme) {
+      var isDark = theme === 'dark';
+      document.documentElement.classList.toggle('dark', isDark);
+      document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
+    }
+    try {
+      var stored = localStorage.getItem(THEME_KEY);
+      if (stored === 'dark' || stored === 'light') {
+        applyTheme(stored);
+      } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+        applyTheme('dark');
+      } else {
+        applyTheme('light');
+      }
+    } catch (e) {}
+    window.addEventListener('message', function (event) {
+      if (event.data && event.data.type === 'lgcd-theme-change') {
+        applyTheme(event.data.theme);
+      }
+    });
+    window.addEventListener('storage', function (event) {
+      if (event.key === THEME_KEY && (event.newValue === 'dark' || event.newValue === 'light')) {
+        applyTheme(event.newValue);
+      }
+    });
+  })();
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -13,11 +46,21 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
 <style>
   [hidden] { display: none !important; }
+  html {
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
   body {
     font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     background-color: #f8fafc;
     color: #0f172a;
     -webkit-tap-highlight-color: transparent;
+  }
+  html.dark body {
+    background-color: #020617;
+    color: #f1f5f9;
   }
   .tabular-nums {
     font-variant-numeric: tabular-nums;
@@ -26,6 +69,11 @@
     border-color: #e11d48 !important;
     background-color: #fff1f2 !important;
     box-shadow: 0 0 0 2px rgba(225, 29, 72, 0.18) !important;
+  }
+  html.dark input.bad {
+    border-color: #fb7185 !important;
+    background-color: rgba(136, 19, 55, 0.35) !important;
+    box-shadow: 0 0 0 2px rgba(251, 113, 133, 0.25) !important;
   }
   #msg:empty {
     display: none;
@@ -45,24 +93,34 @@
     color: #be123c;
     border-color: #fecdd3;
   }
+  html.dark #msg {
+    background-color: rgba(6, 78, 59, 0.4);
+    color: #a7f3d0;
+    border-color: rgba(16, 185, 129, 0.45);
+  }
+  html.dark #msg.e {
+    background-color: rgba(136, 19, 55, 0.4);
+    color: #fecdd3;
+    border-color: rgba(244, 63, 94, 0.45);
+  }
 </style>
 </head>
-<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900 antialiased selection:bg-emerald-200 selection:text-emerald-950">
+<body class="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 antialiased selection:bg-emerald-200 selection:text-emerald-950 dark:selection:bg-emerald-800 dark:selection:text-emerald-50 transition-colors">
 
 <!-- Clean Workspace Header -->
-<header class="bg-white border-b border-slate-200">
+<header class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 transition-colors">
   <div class="max-w-[1680px] mx-auto px-3.5 sm:px-6 py-3.5 flex items-center justify-between gap-4">
     <div class="flex items-center gap-3 min-w-0">
-      <span class="w-10 h-10 rounded-2xl bg-[#064e3b] text-amber-300 flex items-center justify-center shrink-0 shadow-sm">
+      <span class="w-10 h-10 rounded-2xl bg-[#064e3b] dark:bg-emerald-900 text-amber-300 flex items-center justify-center shrink-0 shadow-sm">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
         </svg>
       </span>
       <div class="min-w-0">
-        <h1 class="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight truncate">
+        <h1 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-slate-100 tracking-tight truncate">
           Suthra Punjab — Daily Report Updater
         </h1>
-        <p class="text-xs text-slate-500 mt-0.5 truncate">
+        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">
           District Jhang · Enter only today’s cleaned villages; all three Excel sheets update automatically
         </p>
       </div>
@@ -74,7 +132,7 @@
   <!-- Setup Row: Step 1 (Upload Excel) & Step 2 (Date when loaded) -->
   <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
     <!-- Step 1: Select Latest Excel Report -->
-    <section class="lg:col-span-7 bg-white rounded-3xl border border-slate-200 shadow-sm p-4 sm:p-5">
+    <section class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm p-4 sm:p-5">
       <div class="flex items-center gap-2.5 mb-3">
         <span class="w-9 h-9 rounded-2xl bg-emerald-700 text-white flex items-center justify-center shrink-0">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -82,53 +140,53 @@
           </svg>
         </span>
         <div class="min-w-0">
-          <h2 class="text-sm sm:text-base font-extrabold text-slate-900 truncate">
+          <h2 class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-slate-100 truncate">
             1. Select Latest Excel Report
           </h2>
-          <p class="text-xs text-slate-500 truncate">
+          <p class="text-xs text-slate-500 dark:text-slate-400 truncate">
             Upload yesterday&apos;s Suthra Punjab workbook (.xlsx)
           </p>
         </div>
       </div>
 
-      <label id="dropZone" class="relative block cursor-pointer rounded-2xl border-2 border-dashed border-emerald-300 bg-emerald-50/70 hover:bg-emerald-50 hover:border-emerald-500 transition p-5 text-center">
+      <label id="dropZone" class="relative block cursor-pointer rounded-2xl border-2 border-dashed border-emerald-300 dark:border-emerald-700/70 bg-emerald-50/70 dark:bg-emerald-950/30 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 hover:border-emerald-500 dark:hover:border-emerald-500 transition p-5 text-center">
         <input type="file" id="file" accept=".xlsx" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
-        <div class="w-11 h-11 mx-auto rounded-2xl bg-white shadow-sm border border-emerald-200 flex items-center justify-center text-emerald-700">
+        <div class="w-11 h-11 mx-auto rounded-2xl bg-white dark:bg-slate-900 shadow-sm border border-emerald-200 dark:border-emerald-800/70 flex items-center justify-center text-emerald-700 dark:text-emerald-400">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
           </svg>
         </div>
-        <p class="mt-2.5 text-sm font-extrabold text-slate-900">Tap or Drop Yesterday&apos;s .xlsx Report</p>
-        <p class="text-xs text-slate-500 mt-0.5">Reads Tehsil counts, dates, and weekly tracker automatically</p>
+        <p class="mt-2.5 text-sm font-extrabold text-slate-900 dark:text-slate-100">Tap or Drop Yesterday&apos;s .xlsx Report</p>
+        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Reads Tehsil counts, dates, and weekly tracker automatically</p>
       </label>
 
-      <div id="fi" class="mt-3 text-xs font-extrabold text-emerald-800 tabular-nums empty:hidden"></div>
+      <div id="fi" class="mt-3 text-xs font-extrabold text-emerald-800 dark:text-emerald-300 tabular-nums empty:hidden"></div>
     </section>
 
     <!-- Instructions / Quick Guidance Card -->
-    <aside class="lg:col-span-5 bg-white rounded-3xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-3">
+    <aside class="lg:col-span-5 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm p-4 sm:p-5 space-y-3">
       <div class="flex items-center gap-2.5">
-        <span class="w-9 h-9 rounded-2xl bg-slate-900 text-amber-300 flex items-center justify-center shrink-0">
+        <span class="w-9 h-9 rounded-2xl bg-slate-900 dark:bg-slate-800 text-amber-300 flex items-center justify-center shrink-0">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
           </svg>
         </span>
         <div>
-          <h2 class="text-sm sm:text-base font-extrabold text-slate-900">How Daily Update Works</h2>
-          <p class="text-xs text-slate-500">Preserves formulas, styles &amp; weekly rollups</p>
+          <h2 class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-slate-100">How Daily Update Works</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Preserves formulas, styles &amp; weekly rollups</p>
         </div>
       </div>
-      <ul class="space-y-2 text-xs text-slate-600 leading-relaxed pt-1 border-t border-slate-100">
+      <ul class="space-y-2 text-xs text-slate-600 dark:text-slate-300 leading-relaxed pt-1 border-t border-slate-100 dark:border-slate-800">
         <li class="flex items-start gap-2">
-          <span class="font-extrabold text-emerald-700 tabular-nums shrink-0">01.</span>
-          <span>Upload yesterday&apos;s <span class="font-bold text-slate-800">.xlsx</span> file to pre-fill each Tehsil&apos;s previous counts and total village limits.</span>
+          <span class="font-extrabold text-emerald-700 dark:text-emerald-400 tabular-nums shrink-0">01.</span>
+          <span>Upload yesterday&apos;s <span class="font-bold text-slate-800 dark:text-slate-100">.xlsx</span> file to pre-fill each Tehsil&apos;s previous counts and total village limits.</span>
         </li>
         <li class="flex items-start gap-2">
-          <span class="font-extrabold text-emerald-700 tabular-nums shrink-0">02.</span>
+          <span class="font-extrabold text-emerald-700 dark:text-emerald-400 tabular-nums shrink-0">02.</span>
           <span>Confirm the report date and update today&apos;s cleaned village counts across the 4 population brackets.</span>
         </li>
         <li class="flex items-start gap-2">
-          <span class="font-extrabold text-emerald-700 tabular-nums shrink-0">03.</span>
+          <span class="font-extrabold text-emerald-700 dark:text-emerald-400 tabular-nums shrink-0">03.</span>
           <span>Download the updated 3-sheet Excel workbook or export the official PDF Cleanliness Proforma.</span>
         </li>
       </ul>
@@ -138,7 +196,7 @@
   <!-- Main Workspace (Shown once .xlsx is loaded) -->
   <div id="work" hidden class="space-y-5">
     <!-- Step 2: Report Date Card -->
-    <section class="bg-white rounded-3xl border border-slate-200 shadow-sm p-4 sm:p-5">
+    <section class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm p-4 sm:p-5">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div class="flex items-center gap-2.5 min-w-0">
           <span class="w-9 h-9 rounded-2xl bg-amber-600 text-white flex items-center justify-center shrink-0">
@@ -147,14 +205,14 @@
             </svg>
           </span>
           <div class="min-w-0">
-            <label for="date" class="block text-sm sm:text-base font-extrabold text-slate-900">
+            <label for="date" class="block text-sm sm:text-base font-extrabold text-slate-900 dark:text-slate-100">
               2. Report Date
             </label>
-            <p class="text-xs text-slate-500 mt-0.5" id="dn"></p>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5" id="dn"></p>
           </div>
         </div>
         <div class="sm:w-56 shrink-0">
-          <input type="date" id="date" class="w-full min-h-[44px] sm:min-h-[40px] rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-base sm:text-xs font-extrabold text-slate-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:bg-white transition">
+          <input type="date" id="date" class="w-full min-h-[44px] sm:min-h-[40px] rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-base sm:text-xs font-extrabold text-slate-900 dark:text-slate-100 tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:bg-white dark:focus:bg-slate-900 transition">
         </div>
       </div>
     </section>
@@ -163,8 +221,8 @@
     <div id="cards" class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5"></div>
 
     <!-- District Summary Card + Export Actions -->
-    <section class="rounded-3xl bg-emerald-900 text-white p-5 shadow-sm space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-emerald-700/80">
+    <section class="rounded-3xl bg-emerald-900 dark:bg-emerald-950 border border-transparent dark:border-emerald-800/80 text-white p-5 shadow-sm space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-emerald-700/80 dark:border-emerald-800/80">
         <div>
           <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-200 block">
             District Jhang Daily Summary
@@ -238,37 +296,37 @@ $('file').onchange=e=>loadWorkbookFile(e.target.files[0]);
 
 const dz=$('dropZone');
 if(dz){
- ['dragenter','dragover'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();e.stopPropagation();dz.classList.add('border-emerald-600','bg-emerald-100/80')}));
- ['dragleave','drop'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();e.stopPropagation();dz.classList.remove('border-emerald-600','bg-emerald-100/80')}));
+ ['dragenter','dragover'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();e.stopPropagation();dz.classList.add('border-emerald-600','dark:border-emerald-400','bg-emerald-100/80','dark:bg-emerald-950/70')}));
+ ['dragleave','drop'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();e.stopPropagation();dz.classList.remove('border-emerald-600','dark:border-emerald-400','bg-emerald-100/80','dark:bg-emerald-950/70')}));
  dz.addEventListener('drop',e=>{const f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];if(f)loadWorkbookFile(f)});
 }
 
 function render(){const box=$('cards');box.textContent='';
  T.forEach((t,i)=>{
-  const c=h('section','bg-white rounded-3xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-3.5');
-  const hd=h('div','flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100');
+  const c=h('section','bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm p-4 sm:p-5 space-y-3.5');
+  const hd=h('div','flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100 dark:border-slate-800');
   const tw=h('div','flex items-center gap-2 min-w-0');
-  tw.appendChild(h('span','text-xs font-extrabold text-slate-400 tabular-nums',P(i+1)+'.'));
-  tw.appendChild(h('h2','text-sm sm:text-base font-extrabold text-slate-900 truncate',t.name));
-  const ts=h('span','text-xs font-extrabold text-emerald-700 tabular-nums shrink-0');ts.id='tt'+i;
+  tw.appendChild(h('span','text-xs font-extrabold text-slate-400 dark:text-slate-500 tabular-nums',P(i+1)+'.'));
+  tw.appendChild(h('h2','text-sm sm:text-base font-extrabold text-slate-900 dark:text-slate-100 truncate',t.name));
+  const ts=h('span','text-xs font-extrabold text-emerald-700 dark:text-emerald-400 tabular-nums shrink-0');ts.id='tt'+i;
   hd.appendChild(tw);hd.appendChild(ts);c.appendChild(hd);
   const g=h('div','grid grid-cols-1 sm:grid-cols-2 gap-3');
   cats.forEach((k,j)=>{
-   const l=h('label','block rounded-2xl border border-slate-200 bg-slate-50/70 p-3 space-y-1');
-   l.appendChild(h('span','block text-xs font-extrabold text-slate-800','Villages '+k[0]));
-   l.appendChild(h('small','block text-[11px] font-semibold text-slate-500 tabular-nums','Last: '+t.prev[j]+' · Max: '+t.tot[j]));
+   const l=h('label','block rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/60 p-3 space-y-1');
+   l.appendChild(h('span','block text-xs font-extrabold text-slate-800 dark:text-slate-100','Villages '+k[0]));
+   l.appendChild(h('small','block text-[11px] font-semibold text-slate-500 dark:text-slate-400 tabular-nums','Last: '+t.prev[j]+' · Max: '+t.tot[j]));
    const inp=document.createElement('input');
    inp.type='number';inp.inputMode='numeric';inp.min=0;inp.step=1;inp.placeholder='Today';
-   inp.className='mt-1.5 w-full min-h-[44px] sm:min-h-[38px] rounded-xl border border-slate-200 bg-white px-3 py-2 text-base sm:text-xs font-extrabold text-slate-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-600';
+   inp.className='mt-1.5 w-full min-h-[44px] sm:min-h-[38px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-base sm:text-xs font-extrabold text-slate-900 dark:text-slate-100 tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-600';
    inp.dataset.i=i;inp.dataset.j=j;inp.value=t.prev[j];inp.oninput=check;
    l.appendChild(inp);g.appendChild(l);
   });
   c.appendChild(g);
   const tw2=h('div','pt-1');
-  tw2.appendChild(h('span','block text-[11px] font-bold text-slate-500 mb-1','Names of villages cleaned today (optional)'));
+  tw2.appendChild(h('span','block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1','Names of villages cleaned today (optional)'));
   const ta=document.createElement('textarea');
   ta.rows=2;ta.dataset.i=i;ta.placeholder='Names of villages cleaned (optional)';
-  ta.className='w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs sm:text-sm font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:bg-white transition resize-y';
+  ta.className='w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:bg-white dark:focus:bg-slate-900 transition resize-y';
   tw2.appendChild(ta);c.appendChild(tw2);box.appendChild(c);
  });
  check()}
@@ -278,8 +336,8 @@ function check(){let ok=true,tot=[0,0,0,0],all=[0,0,0,0],tt=T.map(()=>0);
   if(inp.value===''||bad)ok=false;else{tot[j]+=v;tt[+inp.dataset.i]+=v}});
  T.forEach(t=>t.tot.forEach((x,j)=>all[j]+=x));T.forEach((t,i)=>{const e=$('tt'+i);if(e)e.textContent='Today: '+tt[i]+' · Last: '+t.prev.reduce((a,b)=>a+b,0)});
  const cl=tot.reduce((a,b)=>a+b,0),al=all.reduce((a,b)=>a+b,0),s=$('sum');s.textContent='';
- cats.forEach((k,j)=>{const d=h('div','rounded-2xl bg-emerald-800/60 border border-emerald-700/60 p-2.5');d.appendChild(h('span','block text-[11px] text-emerald-200 font-semibold',k[0]));d.appendChild(h('b','block text-base sm:text-lg font-extrabold text-white tabular-nums mt-0.5',tot[j]+' / '+all[j]));s.appendChild(d)});
- const d=h('div','col-span-2 sm:col-span-1 rounded-2xl bg-emerald-800 border border-amber-400/50 p-2.5');d.appendChild(h('span','block text-[11px] text-amber-200 font-bold','Total Cleaned'));d.appendChild(h('b','block text-base sm:text-lg font-black text-amber-300 tabular-nums mt-0.5',cl+' ('+(al?Math.round(cl*1000/al)/10:0)+'%)'));s.appendChild(d);
+ cats.forEach((k,j)=>{const d=h('div','rounded-2xl bg-emerald-800/60 dark:bg-emerald-900/60 border border-emerald-700/60 dark:border-emerald-800/80 p-2.5');d.appendChild(h('span','block text-[11px] text-emerald-200 font-semibold',k[0]));d.appendChild(h('b','block text-base sm:text-lg font-extrabold text-white tabular-nums mt-0.5',tot[j]+' / '+all[j]));s.appendChild(d)});
+ const d=h('div','col-span-2 sm:col-span-1 rounded-2xl bg-emerald-800 dark:bg-emerald-900 border border-amber-400/50 p-2.5');d.appendChild(h('span','block text-[11px] text-amber-200 font-bold','Total Cleaned'));d.appendChild(h('b','block text-base sm:text-lg font-black text-amber-300 tabular-nums mt-0.5',cl+' ('+(al?Math.round(cl*1000/al)/10:0)+'%)'));s.appendChild(d);
  $('go').disabled=$('pdf').disabled=!ok||!$('date').value}
 function dchg(){const v=$('date').value;if(!v){check();return}const [y,m,d]=v.split('-').map(Number),w=new Date(y,m-1,d).getDay();
  $('dn').textContent=w===0?'Sunday: the weekly sheet has no Sunday row, so only the daily sheets will update.':['','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][w]+' · weekly row will be filled';check()}

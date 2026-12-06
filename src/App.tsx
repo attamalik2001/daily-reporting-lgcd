@@ -3,9 +3,12 @@ import {
   ArrowLeft,
   Download,
   FileDown,
+  Moon,
   Presentation,
   Share2,
+  Sun,
 } from 'lucide-react';
+import { useTheme } from './hooks/useTheme';
 import { ControlSidebar } from './components/ControlSidebar';
 import { DashboardPage } from './components/DashboardPage';
 import {
@@ -250,6 +253,29 @@ export default function App() {
 
   const objectUrlTimerRef = useRef<number | null>(null);
   const activeObjectUrlRef = useRef<string | null>(null);
+  const portalIframeRef = useRef<HTMLIFrameElement | null>(null);
+  const updaterIframeRef = useRef<HTMLIFrameElement | null>(null);
+
+  const { theme, isDark, toggleTheme } = useTheme();
+
+  const postThemeToIframe = useCallback(
+    (iframe: HTMLIFrameElement | null, mode: 'light' | 'dark') => {
+      try {
+        iframe?.contentWindow?.postMessage(
+          { type: 'lgcd-theme-change', theme: mode },
+          window.location.origin
+        );
+      } catch {
+        // Ignore cross-origin frame postMessage errors if any
+      }
+    },
+    []
+  );
+
+  useEffect(() => {
+    postThemeToIframe(portalIframeRef.current, theme);
+    postThemeToIframe(updaterIframeRef.current, theme);
+  }, [theme, activePage, postThemeToIframe]);
 
   const showToast = useCallback(
     (message: string, type: ToastItem['type'] = 'success') => {
@@ -1792,7 +1818,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 overflow-x-hidden">
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 overflow-x-hidden transition-colors">
       {/* Toast Notification Stack */}
       <div className="fixed top-4 right-4 left-4 sm:left-auto z-[70] flex flex-col gap-2 sm:max-w-sm w-auto pointer-events-none">
         {toasts.map((t) => (
@@ -1806,7 +1832,7 @@ export default function App() {
       </div>
 
       {/* Compact Sticky Top Header (Single Row, Clean Typographic Metadata) */}
-      <header className="sticky top-0 z-30 bg-[#064e3b] text-white border-b-2 border-amber-400/80 shadow-md">
+      <header className="sticky top-0 z-30 bg-[#064e3b] dark:bg-[#022c22] text-white border-b-2 border-amber-400/80 dark:border-amber-400/60 shadow-md">
         <div className="max-w-[1680px] mx-auto px-3.5 sm:px-6 h-14 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             {activePage !== 'dashboard' ? (
@@ -1835,7 +1861,7 @@ export default function App() {
             </h1>
           </div>
 
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             {activePage === 'report' && (
               <div className="hidden sm:flex items-center gap-2 text-xs font-bold text-emerald-100 tabular-nums whitespace-nowrap">
                 <span>{displayedPhotos.length} Pics</span>
@@ -1854,6 +1880,23 @@ export default function App() {
                 </span>
               </div>
             )}
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
+              aria-pressed={isDark}
+              title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+              className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-white text-xs font-extrabold transition whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
+            >
+              {isDark ? (
+                <Sun className="w-4 h-4 text-amber-300 shrink-0" />
+              ) : (
+                <Moon className="w-4 h-4 text-emerald-100 shrink-0" />
+              )}
+              <span className="hidden sm:inline">
+                {isDark ? 'Light' : 'Dark'}
+              </span>
+            </button>
             <PWAInstallButton
               onInstalled={() =>
                 showToast('App installed on your device!', 'success')
@@ -1907,23 +1950,23 @@ export default function App() {
           onSaveTehsilToFirebase={handleSaveTehsilToFirebase}
         />
       ) : activePage === 'suthra' ? (
-        <main className="w-full h-[calc(100dvh-3.5rem)] flex flex-col bg-slate-50">
-          <div className="shrink-0 bg-white border-b border-slate-200 px-3.5 sm:px-6 py-2.5 overflow-x-auto">
+        <main className="w-full h-[calc(100dvh-3.5rem)] flex flex-col bg-slate-50 dark:bg-slate-950">
+          <div className="shrink-0 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-3.5 sm:px-6 py-2.5 overflow-x-auto">
             <div className="max-w-[1680px] mx-auto flex items-center">
               <div
                 role="tablist"
                 aria-label="Daily Suthra Punjab Report Sections"
-                className="inline-flex items-center gap-1 p-1 bg-slate-100 rounded-xl border border-slate-200"
+                className="inline-flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700"
               >
                 <button
                   type="button"
                   role="tab"
                   aria-selected={suthraTab === 'portal'}
                   onClick={() => setSuthraTab('portal')}
-                  className={`min-h-[44px] sm:min-h-[40px] px-4 py-2 text-xs sm:text-sm font-bold rounded-lg transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 ${
+                  className={`min-h-[44px] sm:min-h-[40px] px-4 py-2 text-xs sm:text-sm font-bold rounded-lg transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 dark:focus-visible:outline-emerald-400 ${
                     suthraTab === 'portal'
-                      ? 'bg-[#064e3b] text-white shadow-sm'
-                      : 'text-slate-700 hover:text-slate-900 hover:bg-white/60'
+                      ? 'bg-[#064e3b] dark:bg-emerald-600 text-white shadow-sm'
+                      : 'text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white/60 dark:hover:bg-slate-700/60'
                   }`}
                 >
                   Daily Cleanliness Portal
@@ -1933,10 +1976,10 @@ export default function App() {
                   role="tab"
                   aria-selected={suthraTab === 'updater'}
                   onClick={() => setSuthraTab('updater')}
-                  className={`min-h-[44px] sm:min-h-[40px] px-4 py-2 text-xs sm:text-sm font-bold rounded-lg transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 ${
+                  className={`min-h-[44px] sm:min-h-[40px] px-4 py-2 text-xs sm:text-sm font-bold rounded-lg transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 dark:focus-visible:outline-emerald-400 ${
                     suthraTab === 'updater'
-                      ? 'bg-[#064e3b] text-white shadow-sm'
-                      : 'text-slate-700 hover:text-slate-900 hover:bg-white/60'
+                      ? 'bg-[#064e3b] dark:bg-emerald-600 text-white shadow-sm'
+                      : 'text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white/60 dark:hover:bg-slate-700/60'
                   }`}
                 >
                   Suthra Punjab-Daily Report Updater
@@ -1947,20 +1990,24 @@ export default function App() {
 
           <div className="flex-1 min-h-0 w-full relative">
             <iframe
+              ref={portalIframeRef}
               src={`${import.meta.env.BASE_URL}assets/aistudio/suthra_34c17614.html`}
               title="Daily Suthra Punjab Report"
+              onLoad={() => postThemeToIframe(portalIframeRef.current, theme)}
               className={
                 suthraTab === 'portal'
-                  ? 'w-full h-full border-0 block'
+                  ? 'w-full h-full border-0 block bg-slate-50 dark:bg-slate-950'
                   : 'hidden'
               }
             />
             <iframe
+              ref={updaterIframeRef}
               src={`${import.meta.env.BASE_URL}assets/aistudio/Suthra_Punjab___Daily_Report_Updater_966f674a.html`}
               title="Suthra Punjab-Daily Report Updater"
+              onLoad={() => postThemeToIframe(updaterIframeRef.current, theme)}
               className={
                 suthraTab === 'updater'
-                  ? 'w-full h-full border-0 block'
+                  ? 'w-full h-full border-0 block bg-slate-50 dark:bg-slate-950'
                   : 'hidden'
               }
             />
@@ -1970,14 +2017,14 @@ export default function App() {
         <>
           {/* Mobile View Switcher (in scroll flow so sticky chrome stays compact on small screens) */}
           <div className="lg:hidden px-3.5 pt-3">
-            <div className="grid grid-cols-2 gap-1.5 bg-slate-200/80 p-1 rounded-2xl border border-slate-200">
+            <div className="grid grid-cols-2 gap-1.5 bg-slate-200/80 dark:bg-slate-800/90 p-1 rounded-2xl border border-slate-200 dark:border-slate-700">
               <button
                 type="button"
                 onClick={() => setMobileTab('controls')}
                 className={`min-h-[44px] py-2 px-3 rounded-xl text-xs font-extrabold transition whitespace-nowrap ${
                   mobileTab === 'controls'
-                    ? 'bg-white text-emerald-900 shadow-sm'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-white dark:bg-slate-900 text-emerald-900 dark:text-emerald-300 shadow-sm'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 1. Upload &amp; Setup
@@ -1987,8 +2034,8 @@ export default function App() {
                 onClick={() => setMobileTab('preview')}
                 className={`min-h-[44px] py-2 px-3 rounded-xl text-xs font-extrabold transition whitespace-nowrap tabular-nums ${
                   mobileTab === 'preview'
-                    ? 'bg-white text-emerald-900 shadow-sm'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-white dark:bg-slate-900 text-emerald-900 dark:text-emerald-300 shadow-sm'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 2. Slide Preview ({displayedTotalSlidesCount})
@@ -2042,12 +2089,12 @@ export default function App() {
           </main>
 
           {/* Sticky Mobile Bottom Action Bar */}
-          <div className="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-xl border-t border-slate-200 shadow-[0_-6px_24px_rgba(15,23,42,0.08)] px-2.5 pt-2 pb-safe">
+          <div className="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border-t border-slate-200 dark:border-slate-800 shadow-[0_-6px_24px_rgba(15,23,42,0.08)] dark:shadow-[0_-6px_24px_rgba(0,0,0,0.4)] px-2.5 pt-2 pb-safe">
             <div className="grid grid-cols-4 gap-1.5 max-w-xl mx-auto">
               <button
                 type="button"
                 onClick={() => runPptxExport('export')}
-                className="min-h-[48px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-xl bg-emerald-700 text-white font-extrabold text-[10px] shadow-sm active:scale-95 transition whitespace-nowrap"
+                className="min-h-[48px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-extrabold text-[10px] shadow-sm active:scale-95 transition whitespace-nowrap"
               >
                 <Download className="w-4 h-4 shrink-0" />
                 <span>Export PPTX</span>
@@ -2056,7 +2103,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => runPdfExport('export')}
-                className="min-h-[48px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-xl bg-amber-600 text-white font-extrabold text-[10px] shadow-sm active:scale-95 transition whitespace-nowrap"
+                className="min-h-[48px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-extrabold text-[10px] shadow-sm active:scale-95 transition whitespace-nowrap"
               >
                 <FileDown className="w-4 h-4 shrink-0" />
                 <span>Export PDF</span>
@@ -2065,18 +2112,18 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => runPptxExport('share')}
-                className="min-h-[48px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-xl bg-emerald-50 text-emerald-900 border border-emerald-300 font-extrabold text-[10px] active:scale-95 transition whitespace-nowrap"
+                className="min-h-[48px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-900 dark:text-emerald-200 border border-emerald-300 dark:border-emerald-800 font-extrabold text-[10px] active:scale-95 transition whitespace-nowrap"
               >
-                <Share2 className="w-4 h-4 text-emerald-700 shrink-0" />
+                <Share2 className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0" />
                 <span>Share PPTX</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => runPdfExport('share')}
-                className="min-h-[48px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-xl bg-slate-100 text-slate-900 border border-slate-300 font-extrabold text-[10px] active:scale-95 transition whitespace-nowrap"
+                className="min-h-[48px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-slate-700 font-extrabold text-[10px] active:scale-95 transition whitespace-nowrap"
               >
-                <Share2 className="w-4 h-4 text-slate-700 shrink-0" />
+                <Share2 className="w-4 h-4 text-slate-700 dark:text-slate-300 shrink-0" />
                 <span>Share PDF</span>
               </button>
             </div>
