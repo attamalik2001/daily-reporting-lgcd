@@ -259,20 +259,79 @@
 
 <script>
 const NS='http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+const XML_NS='http://www.w3.org/XML/1998/namespace';
 const cats=[['> 3000','E','F'],['2000–3000','G','H'],['1000–2000','I','J'],['< 1000','K','L']];
 const P=n=>String(n).padStart(2,'0'),$=id=>document.getElementById(id);
-const parse=s=>new DOMParser().parseFromString(s,'application/xml');
-const cells=d=>{const m={};for(const c of d.getElementsByTagName('c'))m[c.getAttribute('r')]=c;return m};
-let zip,ss=[],T=[],fname='',fileDate,ttl=[],logo=null;
-const SH=['xl/worksheets/sheet1.xml','xl/worksheets/sheet2.xml','xl/worksheets/sheet3.xml'];
+const parse=s=>{
+ const d=new DOMParser().parseFromString(s,'application/xml');
+ if(d.getElementsByTagName('parsererror').length)throw Error('The workbook contains invalid XML and could not be processed.');
+ return d;
+};
+const serializeXml=d=>'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'+new XMLSerializer().serializeToString(d).replace(/^<\?xml[^>]*\?>\s*/,'');
+const byTag=(root,name)=>{const ns=root.getElementsByTagNameNS(NS,name);return ns.length?ns:root.getElementsByTagName(name)};
+const mkEl=(doc,name,text)=>{
+ const pfx=doc.documentElement&&doc.documentElement.prefix;
+ const e=doc.createElementNS(NS,pfx?pfx+':'+name:name);
+ if(text!=null)e.textContent=text;
+ return e;
+};
+const cleanXmlStr=s=>String(s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g,'');
+const cells=d=>{const m={};for(const c of byTag(d,'c')){const r=c.getAttribute('r');if(r)m[r]=c}return m};
+let rawBuffer=null,ss=[],T=[],fname='',fileDate,ttl=[],logo=null,sheetPaths=['xl/worksheets/sheet1.xml','xl/worksheets/sheet2.xml','xl/worksheets/sheet3.xml'];
+const DEFAULT_SH=['xl/worksheets/sheet1.xml','xl/worksheets/sheet2.xml','xl/worksheets/sheet3.xml'];
 function h(tag,cls,tx){const e=document.createElement(tag);if(cls)e.className=cls;if(tx!=null)e.textContent=tx;return e}
-function val(m,r){const c=m[r];if(!c)return'';const t=c.getAttribute('t'),v=c.getElementsByTagName('v')[0];
- if(t==='s')return v?ss[+v.textContent]:'';if(t==='inlineStr')return c.textContent;return v?v.textContent:''}
-function set(m,r,v){const c=m[r];if(!c)throw Error('Cell '+r+' not found in the file');
- [...c.childNodes].forEach(n=>c.removeChild(n));c.removeAttribute('t');if(v===''||v==null)return;
- const mk=(n,x)=>{const e=document.createElementNS(NS,n);if(x!=null)e.textContent=x;return e};
- if(typeof v==='number')c.appendChild(mk('v',v));else if(v.f)c.appendChild(mk('f',v.f));
- else{c.setAttribute('t','inlineStr');const i=mk('is'),t=mk('t',v);t.setAttribute('xml:space','preserve');i.appendChild(t);c.appendChild(i)}}
+function val(m,r){
+ const c=m[r];if(!c)return'';
+ const t=c.getAttribute('t'),v=byTag(c,'v')[0];
+ if(t==='s')return v?ss[+v.textContent]||'':'';
+ if(t==='inlineStr'){
+  const ts=byTag(c,'t');
+  return ts.length?[...ts].map(n=>n.textContent).join(''):c.textContent;
+ }
+ return v?v.textContent:'';
+}
+function set(doc,m,r,v){
+ const c=m[r];if(!c)throw Error('Cell '+r+' not found in the file');
+ [...c.childNodes].forEach(n=>c.removeChild(n));
+ c.removeAttribute('t');
+ if(v===''||v==null)return;
+ if(typeof v==='number'){
+  if(!Number.isFinite(v))throw Error('Invalid numeric value for cell '+r);
+  c.appendChild(mkEl(doc,'v',String(v)));
+ }else if(v.f){
+  c.appendChild(mkEl(doc,'f',cleanXmlStr(v.f)));
+ }else{
+  c.setAttribute('t','inlineStr');
+  const i=mkEl(doc,'is'),t=mkEl(doc,'t',cleanXmlStr(v));
+  t.setAttributeNS(XML_NS,'xml:space','preserve');
+  i.appendChild(t);
+  c.appendChild(i);
+ }
+}
+const cleanWorkbookXml=s=>s.replace(/<calcPr\b([^>]*?)(\/?)>/,(m,attrs,sc)=>{
+ const deduped=attrs.replace(/\s+fullCalcOnLoad\s*=\s*"[^"]*"/g,'');
+ return `<calcPr${deduped}${sc}>`;
+});
+async function resolveSheetPaths(z){
+ try{
+  const wbFile=z.file('xl/workbook.xml'),relsFile=z.file('xl/_rels/workbook.xml.rels');
+  if(!wbFile||!relsFile)return [...DEFAULT_SH];
+  const wbDoc=parse(cleanWorkbookXml(await wbFile.async('string')));
+  const relsDoc=parse(await relsFile.async('string'));
+  const relMap={};
+  for(const rel of relsDoc.getElementsByTagNameNS('*','Relationship')){
+   const id=rel.getAttribute('Id'),target=rel.getAttribute('Target');
+   if(id&&target)relMap[id]=target.startsWith('/')?target.slice(1):(target.startsWith('xl/')?target:'xl/'+target.replace(/^\.\//,''));
+  }
+  const resolved=[];
+  for(const sh of byTag(wbDoc,'sheet')){
+   const rid=sh.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id')||sh.getAttribute('r:id');
+   if(rid&&relMap[rid]&&z.file(relMap[rid]))resolved.push(relMap[rid]);
+   if(resolved.length===3)break;
+  }
+  return resolved.length===3?resolved:[...DEFAULT_SH];
+ }catch(_){return [...DEFAULT_SH]}
+}
 const msg=(t,e)=>{$('msg').textContent=t;$('msg').className=e?'e':''};
 const addDays=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
 const iso=d=>d.getFullYear()+'-'+P(d.getMonth()+1)+'-'+P(d.getDate());
@@ -280,12 +339,22 @@ const iso=d=>d.getFullYear()+'-'+P(d.getMonth()+1)+'-'+P(d.getDate());
 async function loadWorkbookFile(f){
  if(!f)return;
  msg('');$('work').hidden=true;
- try{fname=f.name;zip=await JSZip.loadAsync(f);
-  const sd=parse(await zip.file('xl/sharedStrings.xml').async('string'));
-  ss=[...sd.getElementsByTagName('si')].map(si=>[...si.getElementsByTagName('t')].map(t=>t.textContent).join(''));
-  const m1=cells(parse(await zip.file(SH[0]).async('string')));
+ try{
+  fname=f.name;
+  rawBuffer=await f.arrayBuffer();
+  const z=await JSZip.loadAsync(rawBuffer);
+  sheetPaths=await resolveSheetPaths(z);
+  const ssFile=z.file('xl/sharedStrings.xml');
+  if(ssFile){
+   const sd=parse(await ssFile.async('string'));
+   ss=[...byTag(sd,'si')].map(si=>[...byTag(si,'t')].map(t=>t.textContent).join(''));
+  }else ss=[];
+  const sh0=z.file(sheetPaths[0]);
+  if(!sh0)throw Error('Worksheet 1 was not found in the uploaded file.');
+  const m1=cells(parse(await sh0.async('string')));
   if(val(m1,'B6')!=='Name of Tehsil')throw Error('This does not look like the Suthra Punjab report file.');
-  ttl=[1,2,3,4].map(n=>val(m1,'A'+n));try{const lf=zip.file('xl/media/image1.png');logo=lf?'data:image/png;base64,'+await lf.async('base64'):null}catch(_){logo=null}
+  ttl=[1,2,3,4].map(n=>val(m1,'A'+n));
+  try{const lf=z.file('xl/media/image1.png');logo=lf?'data:image/png;base64,'+await lf.async('base64'):null}catch(_){logo=null}
   T=[];for(let r=9;;r++){const b=val(m1,'B'+r);if(!b||b.toUpperCase()==='TOTAL')break;
    T.push({name:b,uc:+val(m1,'C'+r)||0,tot:cats.map(k=>+val(m1,k[1]+r)||0),prev:cats.map(k=>+val(m1,k[2]+r)||0)})}
   const dm=val(m1,'A5').match(/(\d+)\/(\d+)\/(\d+)/);fileDate=dm?new Date(+dm[3],dm[2]-1,+dm[1]):new Date();
@@ -368,23 +437,30 @@ $('pdf').onclick=async()=>{$('pdf').disabled=true;msg('Creating PDF…');
   const out=`Cleanliness_Proforma_${P(d)}-${P(mo)}-${y}.pdf`,blob=doc.output('blob');
   let dl=null;try{dl=window.claude&&await claude.use('downloads')}catch(_){}
   if(dl)await dl.save({filename:out,data:blob});
-  else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=out;document.body.appendChild(a);a.click();a.remove()}
+  else{const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=out;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
   msg('Done: '+out)}catch(x){msg(x&&x.message||'Download was cancelled.',1)}
  check()};
 
 $('go').onclick=async()=>{$('go').disabled=true;msg('Updating…');
- try{const [y,mo,d]=$('date').value.split('-').map(Number),dt=new Date(y,mo-1,d),dow=dt.getDay();
+ try{
+  if(!rawBuffer)throw Error('Please upload yesterday’s .xlsx report first.');
+  const outZip=await JSZip.loadAsync(rawBuffer);
+  const [y,mo,d]=$('date').value.split('-').map(Number),dt=new Date(y,mo-1,d),dow=dt.getDay();
   const cl=T.map((t,i)=>cats.map((k,j)=>+document.querySelector(`#cards input[data-i="${i}"][data-j="${j}"]`).value));
   const names=T.map((t,i)=>document.querySelector(`#cards textarea[data-i="${i}"]`).value.trim().split(/\n+/).filter(Boolean).join(', '));
   const sum=a=>a.reduce((x,y)=>x+y,0),tv=cats.map((k,j)=>sum(T.map(t=>t.tot[j]))),cs=cats.map((k,j)=>sum(cl.map(r=>r[j])));
-  const docs=[],ms=[];for(const p of SH){const dd=parse(await zip.file(p).async('string'));docs.push(dd);ms.push(cells(dd))}
-  const [m1,m2,m3]=ms;
+  const docs=[],ms=[];
+  for(const p of sheetPaths){
+   const f=outZip.file(p);if(!f)throw Error('Missing worksheet '+p+' in workbook.');
+   const dd=parse(await f.async('string'));docs.push(dd);ms.push(cells(dd));
+  }
+  const [d1,d2,d3]=docs,[m1,m2,m3]=ms;
   // Sheet 1 – tehsil level
-  set(m1,'A5',`Date: ${P(d)}/${P(mo)}/${y}`);
-  T.forEach((t,i)=>{cats.forEach((k,j)=>set(m1,k[2]+(9+i),cl[i][j]));set(m1,'N'+(9+i),names[i])});
+  set(d1,m1,'A5',`Date: ${P(d)}/${P(mo)}/${y}`);
+  T.forEach((t,i)=>{cats.forEach((k,j)=>set(d1,m1,k[2]+(9+i),cl[i][j]));set(d1,m1,'N'+(9+i),names[i])});
   // Sheet 2 – district daily
-  set(m2,'A5',`Date: ${P(d)} / ${P(mo)} / ${y}`);set(m2,'C9',sum(T.map(t=>t.uc)));set(m2,'D9',sum(tv));
-  cats.forEach((k,j)=>{set(m2,k[1]+'9',tv[j]);set(m2,k[2]+'9',cs[j])});
+  set(d2,m2,'A5',`Date: ${P(d)} / ${P(mo)} / ${y}`);set(d2,m2,'C9',sum(T.map(t=>t.uc)));set(d2,m2,'D9',sum(tv));
+  cats.forEach((k,j)=>{set(d2,m2,k[1]+'9',tv[j]);set(d2,m2,k[2]+'9',cs[j])});
   // Sheet 3 – weekly
   let note='';
   if(dow===0)note=' (Sunday: weekly sheet left unchanged)';
@@ -393,28 +469,62 @@ $('go').onclick=async()=>{$('go').disabled=true;msg('Updating…');
    const diff=Math.round((mon-new Date(+w[3],w[2]-1,+w[1]))/6048e5);
    if(diff<0)throw Error('This date is in an earlier week than the file’s weekly sheet.');
    const sat=addDays(mon,5);
-   set(m3,'A5',`Week from: ${P(mon.getDate())} / ${P(mon.getMonth()+1)} / ${mon.getFullYear()}   to:  ${P(sat.getDate())} / ${P(sat.getMonth()+1)} / ${sat.getFullYear()}          Week No.: ${+wn[1]+diff}`);
+   set(d3,m3,'A5',`Week from: ${P(mon.getDate())} / ${P(mon.getMonth()+1)} / ${mon.getFullYear()}   to:  ${P(sat.getDate())} / ${P(sat.getMonth()+1)} / ${sat.getFullYear()}          Week No.: ${+wn[1]+diff}`);
    for(let i=0;i<6;i++){const r=9+i,dy=addDays(mon,i);
-    set(m3,'C'+r,`${P(dy.getDate())}.${P(dy.getMonth()+1)}.${dy.getFullYear()}`);set(m3,'D'+r,sum(tv));
-    cats.forEach((k,j)=>{set(m3,k[1]+r,tv[j]);if(diff>0)set(m3,k[2]+r,'')});
-    if(diff>0)set(m3,'N'+r,'');set(m3,'M'+r,{f:`F${r}+H${r}+J${r}+L${r}`})}
-   const r=8+dow;cats.forEach((k,j)=>set(m3,k[2]+r,cs[j]));
+    set(d3,m3,'C'+r,`${P(dy.getDate())}.${P(dy.getMonth()+1)}.${dy.getFullYear()}`);set(d3,m3,'D'+r,sum(tv));
+    cats.forEach((k,j)=>{set(d3,m3,k[1]+r,tv[j]);if(diff>0)set(d3,m3,k[2]+r,'')});
+    if(diff>0)set(d3,m3,'N'+r,'');
+    const mc=m3['M'+r];
+    if(mc&&!byTag(mc,'f').length)set(d3,m3,'M'+r,{f:`F${r}+H${r}+J${r}+L${r}`});
+   }
+   const r=8+dow;cats.forEach((k,j)=>set(d3,m3,k[2]+r,cs[j]));
    note=diff>0?` · new week started (Week No. ${+wn[1]+diff})`:''}
-  // clear stale formula results so Excel recalculates everything on open
-  docs.forEach(dd=>{for(const c of dd.getElementsByTagName('c'))if(c.getElementsByTagName('f').length){
-   [...c.getElementsByTagName('v')].forEach(v=>c.removeChild(v));c.removeAttribute('t')}});
-  docs.forEach((dd,i)=>zip.file(SH[i],'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'+new XMLSerializer().serializeToString(dd).replace(/^<\?xml[^>]*\?>\s*/,'')));
-  zip.file('xl/workbook.xml',(await zip.file('xl/workbook.xml').async('string')).replace(/<calcPr\b([^>]*?)\/>/,'<calcPr$1 fullCalcOnLoad="1"/>'));
-  zip.remove('xl/calcChain.xml');
-  zip.file('[Content_Types].xml',(await zip.file('[Content_Types].xml').async('string')).replace(/<Override[^>]*calcChain[^>]*\/>/,''));
-  zip.file('xl/_rels/workbook.xml.rels',(await zip.file('xl/_rels/workbook.xml.rels').async('string')).replace(/<Relationship [^>]*calcChain[^>]*\/>/,''));
-  const blob=await zip.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',compression:'DEFLATE'});
-  const dstr=`${P(d)}-${P(mo)}-${y}`,out=/\d{2}-\d{2}-\d{4}/.test(fname)?fname.replace(/\d{2}-\d{2}-\d{4}/,dstr):fname.replace(/\.xlsx$/i,'_'+dstr+'.xlsx');
+  // Clear stale cached formula results so Excel recalculates everything on open
+  docs.forEach(dd=>{
+   for(const c of byTag(dd,'c')){
+    if(byTag(c,'f').length){
+     [...byTag(c,'v')].forEach(v=>c.removeChild(v));
+     c.removeAttribute('t');
+    }
+   }
+  });
+  docs.forEach((dd,i)=>outZip.file(sheetPaths[i],serializeXml(dd)));
+  // Safely ensure fullCalcOnLoad="1" without duplicating attributes in xl/workbook.xml
+  const wbFile=outZip.file('xl/workbook.xml');
+  if(wbFile){
+   const wbDoc=parse(cleanWorkbookXml(await wbFile.async('string')));
+   let calcPr=byTag(wbDoc,'calcPr')[0];
+   if(!calcPr){calcPr=mkEl(wbDoc,'calcPr');calcPr.setAttribute('calcId','191029');wbDoc.documentElement.appendChild(calcPr)}
+   calcPr.setAttribute('fullCalcOnLoad','1');
+   outZip.file('xl/workbook.xml',serializeXml(wbDoc));
+  }
+  // Cleanly remove calcChain.xml and its references in [Content_Types].xml and workbook.xml.rels
+  if(outZip.file('xl/calcChain.xml'))outZip.remove('xl/calcChain.xml');
+  const ctFile=outZip.file('[Content_Types].xml');
+  if(ctFile){
+   const ctDoc=parse(await ctFile.async('string'));
+   [...ctDoc.getElementsByTagNameNS('*','Override')].forEach(el=>{
+    if(/calcChain/i.test(el.getAttribute('PartName')||''))el.parentNode.removeChild(el);
+   });
+   outZip.file('[Content_Types].xml',serializeXml(ctDoc));
+  }
+  const relsFile=outZip.file('xl/_rels/workbook.xml.rels');
+  if(relsFile){
+   const relsDoc=parse(await relsFile.async('string'));
+   [...relsDoc.getElementsByTagNameNS('*','Relationship')].forEach(el=>{
+    if(/calcChain/i.test((el.getAttribute('Target')||'')+' '+(el.getAttribute('Type')||'')))el.parentNode.removeChild(el);
+   });
+   outZip.file('xl/_rels/workbook.xml.rels',serializeXml(relsDoc));
+  }
+  const blob=await outZip.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',compression:'DEFLATE'});
+  const dstr=`${P(d)}-${P(mo)}-${y}`;
+  let out=/\d{2}-\d{2}-\d{4}/.test(fname)?fname.replace(/\d{2}-\d{2}-\d{4}/,dstr):fname.replace(/\.xlsx$/i,'_'+dstr+'.xlsx');
+  if(!/\.xlsx$/i.test(out))out+='.xlsx';
   let dl=null;try{dl=window.claude&&await claude.use('downloads')}catch(_){}
   if(dl)await dl.save({filename:out,data:blob});
-  else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=out;document.body.appendChild(a);a.click();a.remove()}
+  else{const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=out;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
   msg('Done: '+out+note)}catch(x){msg(x&&x.message||'Download was cancelled.',1)}
- $('go').disabled=false};
+ check()};
 </script>
 </body>
 </html>
